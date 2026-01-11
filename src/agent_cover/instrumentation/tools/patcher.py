@@ -1,0 +1,281 @@
+"""Module for instrumenting Agent Tools.
+
+This module provides the `ToolInstrumentor` class, which is responsible for
+identifying, patching, and registering agent tools (e.g., LangChain tools).
+It handles both the static definition registration (location in code) and
+dynamic execution tracking.
+"""
+
+import inspect
+import os
+from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple
+
+from agent_cover.instrumentation.base import BaseInstrumentor, PatchManager
+from agent_cover.registry import AgentRegistry
+from agent_cover.utils import get_definition_location
+
+from .targets import get_tool_targets
+
+DEBUG = os.getenv("AGENT_COVER_DEBUG", "0") == "1"
+
+
+def _default_targets_provider() -> List[Tuple[str, str, List[str]]]:
+    """Provides the default list of tool targets to instrument.
+
+    Returns:
+        List[Tuple[str, str, List[str]]]: A list of tuples containing module name,
+        class name, and methods to patch.
+    """
+    return get_tool_targets()
+
+
+class ToolInstrumentor(BaseInstrumentor):
+    """Instrumentor for Tool classes and decorators.
+
+    This class handles the complexity of tracking tools across different frameworks.
+    It distinguishes between:
+    - **Class-based Tools**: (e.g., LangChain's `BaseTool`) where we patch `_run` and `_arun`.
+    - **Decorated Tools**: (e.g., `@tool`) where we wrap the decorated function.
+
+    It ensures that every tool available to the agent is registered as a "coverage target".
+
+    Methods:
+        register_existing_tools: Scans the memory for tools that were instantiated *before* instrumentation started.
+        instrument: Applies patches to the classes defined in `targets.py`.
+    """
+
+    def __init__(
+        self,
+        registry: Optional[AgentRegistry] = None,
+        context_manager=None,
+        patch_manager: Optional[PatchManager] = None,
+        module_iterator: Optional[Callable[[], Dict[str, Any]]] = None,
+        importer_func: Optional[Callable[[str], Any]] = None,
+        targets_provider: Optional[Callable[[], List[Tuple]]] = None,
+        stack_walker: Optional[Callable[[Any], Iterator[Any]]] = None,  # <--- STACK WALKER INJECTION
+    ):
+        """Initializes the ToolInstrumentor.
+
+        Args:
+            registry: The agent registry to record data into.
+            context_manager: The context manager for tracking execution flow.
+            patch_manager: The manager responsible for applying safe patches.
+            module_iterator: A callable that returns the current snapshot of sys.modules.
+            importer_func: A callable to import modules dynamically.
+            targets_provider: A callable returning specific tool classes to target.
+            stack_walker: A callable to walk the stack for location resolution.
+        """
+        super().__init__(registry, context_manager, patch_manager, module_iterator, importer_func)
+        self.targets_provider = targets_provider or _default_targets_provider
+        self.stack_walker = stack_walker
+
+    def instrument(self) -> None:
+        """Performs the instrumentation process for tools.
+
+        It iterates through the targets, resolves the classes (e.g. `langchain.tools.BaseTool`),
+        and applies a wrapper that records execution to the [`AgentRegistry`][agent_cover.registry.AgentRegistry]
+        before delegating to the original method.
+        """
+        if self.is_instrumented:
+            return
+
+        raw_targets = self.targets_provider()
+        targets = self._normalize_targets(raw_targets)
+        modules_snapshot = self.module_iterator()
+
+        for target in targets:
+            if not self._should_instrument(target):
+                continue
+
+            mod_name = target.module
+            cls_name = target.class_name
+            methods_to_patch = target.methods
+
+            try:
+                if mod_name not in modules_snapshot:
+                    try:
+                        self.importer(mod_name)
+                        modules_snapshot = self.module_iterator()
+                    except ImportError:
+                        continue
+                    except Exception:
+                        continue
+
+                if mod_name in modules_snapshot:
+                    mod = modules_snapshot[mod_name]
+
+                    cls = self._resolve_target_class(mod, cls_name)
+
+                    if cls and "_ac_tool_patched" not in cls.__dict__:
+                        self._patch_tool_class(cls, methods_to_patch)
+                        if DEBUG:
+                            print(f"[AgentCover] Patched Tool: {cls_name}")
+
+            except Exception as e:
+                if DEBUG:
+                    print(f"[AgentCover] Error patching tool {cls_name}: {e}")
+
+        self.register_existing_tools()
+        self.is_instrumented = True
+
+    def _patch_tool_class(self, cls: Any, methods_to_patch: List[str]) -> None:
+        """Patches a specific tool class.
+
+        Wraps the `__init__` method to register the tool definition upon instantiation
+        and wraps execution methods to record tool usage.
+
+        Args:
+            cls: The class to patch.
+            methods_to_patch: A list of method names (e.g., 'invoke', '_run') to patch.
+        """
+        original_init = cls.__init__
+
+        def patched_init(instance, *args, **kwargs):
+            original_init(instance, *args, **kwargs)
+            try:
+                tool_name = getattr(instance, "name", None)
+                if tool_name:
+                    # [CHANGE] Passing the injected stack_walker
+                    raw_loc = get_definition_location(
+                        registry=self.registry,
+                        stack_walker=self.stack_walker
+                    )
+                    file_path = raw_loc.split(':')[0]
+                    line_num = 0
+                    try:
+                        line_num = int(raw_loc.split(':')[1])
+                    except Exception:  # pylint: disable=bare-except
+                        pass
+
+                    canonical_id = f"{file_path}:TOOL:{tool_name}"
+                    object.__setattr__(instance, "_ac_tool_id", canonical_id)
+
+                    self.registry.register_definition(
+                        key=canonical_id,
+                        kind="TOOL",
+                        metadata={
+                            "class": cls.__name__,
+                            "tool_name": instance.name,
+                            "preview": f"Tool: {instance.name}",
+                            "line_number": line_num
+                        }
+                    )
+            except Exception as e:
+                if DEBUG:
+                    print(f"[AgentCover] Init patch error: {e}")
+
+        self._safe_patch(cls, "__init__", patched_init)
+
+        for method_name in methods_to_patch:
+            if hasattr(cls, method_name):
+                self._apply_execution_patch(cls, method_name)
+
+        cls._ac_tool_patched = True
+
+    def _apply_execution_patch(self, cls: Any, method_name: str) -> None:
+        """Applies a wrapper to an execution method (sync or async).
+
+        Args:
+            cls: The class containing the method.
+            method_name: The name of the method to wrap.
+        """
+        original_method = getattr(cls, method_name)
+        is_async = inspect.iscoroutinefunction(original_method)
+
+        if is_async:
+            async def wrapper(instance, *args, **kwargs):
+                self._record_tool_usage(instance)
+                return await original_method(instance, *args, **kwargs)
+        else:
+            def wrapper(instance, *args, **kwargs):
+                self._record_tool_usage(instance)
+                return original_method(instance, *args, **kwargs)
+
+        self._safe_patch(cls, method_name, wrapper)
+
+    def _record_tool_usage(self, tool_instance: Any) -> None:
+        """Records the usage of a tool in the registry.
+
+        Args:
+            tool_instance: The instance of the tool being used.
+        """
+        tool_id = self._get_safe_tool_id(tool_instance)
+        if tool_id:
+            self.registry.register_execution(tool_id)
+
+    def _get_safe_tool_id(self, tool_instance: Any) -> Optional[str]:
+        """Retrieves the canonical ID for a tool instance.
+
+        Args:
+            tool_instance: The tool instance.
+
+        Returns:
+            Optional[str]: The tool ID string, or None if it cannot be determined.
+        """
+        if hasattr(tool_instance, "_ac_tool_id"):
+            return tool_instance._ac_tool_id
+        tool_name = getattr(tool_instance, "name", None)
+        if not tool_name:
+            return None
+        return f"TOOL:{tool_name}"
+
+    def register_existing_tools(self) -> None:
+        """Scans currently loaded modules for tools that may have been missed.
+
+        This is useful for tools instantiated before the instrumentor was initialized.
+        It scans variables in loaded modules to find objects that look like tools.
+        """
+        cwd = os.getcwd()
+        modules_snapshot = self.module_iterator()
+
+        for mod_name, mod in list(modules_snapshot.items()):
+            if not hasattr(mod, "__file__") or not mod.__file__:
+                continue
+            mod_file = os.path.abspath(mod.__file__)
+            if not mod_file.startswith(cwd) or "site-packages" in mod_file:
+                continue
+
+            for name, val in list(vars(mod).items()):
+                if name.startswith("_"):
+                    continue
+
+                if hasattr(val, "name") and (hasattr(val, "invoke") or hasattr(val, "_run")):
+                    try:
+                        if hasattr(val, "_ac_tool_id"):
+                            continue
+
+                        canonical_id = f"{mod_file}:TOOL:{val.name}"
+
+                        try:
+                            object.__setattr__(val, "_ac_tool_id", canonical_id)
+                        except Exception:  # pylint: disable=bare-except
+                            pass
+
+                        if canonical_id not in self.registry.definitions:
+                            self.registry.register_definition(
+                                key=canonical_id,
+                                kind="TOOL",
+                                metadata={
+                                    "class": val.__class__.__name__,
+                                    "tool_name": val.name,
+                                    "preview": f"Tool: {val.name}",
+                                    "line_number": 0
+                                }
+                            )
+                    except Exception:
+                        pass
+
+
+# --- Backward Compatibility ---
+def instrument_tools(registry: Optional[AgentRegistry] = None) -> ToolInstrumentor:
+    """Helper function for backward compatibility to instrument tools.
+
+    Args:
+        registry: The agent registry.
+
+    Returns:
+        ToolInstrumentor: The initialized instrumentor instance.
+    """
+    instrumentor = ToolInstrumentor(registry=registry)
+    instrumentor.instrument()
+    return instrumentor

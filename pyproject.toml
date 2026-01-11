@@ -1,0 +1,60 @@
+[tool.poetry]
+name = "agent-cover"
+version = "0.1.0"
+description = "Framework-agnostic coverage testing and observability tool for LLM Agents."
+authors = ["Vittorio Mussin <vittorio.mussin@hotmail.it>"]
+readme = "README.md"
+license = "MIT"
+repository = "https://github.com/vittoriomussin/agent-cover"
+keywords = ["llm", "ops", "testing", "coverage", "agent", "observability"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.10",
+]
+packages = [
+    { include = "agent_cover", from = "src" },
+    { include = "prompt_cover", from = "src" }
+]
+
+[tool.poetry.dependencies]
+python = "^3.9"
+pyyaml = "^6.0"
+# Optional dependencies (Extras)
+langchain = { version = "^0.1", optional = true }
+
+[tool.poetry.extras]
+langchain = ["langchain"]
+
+[tool.poetry.dev-dependencies]
+pytest = "^8.0"
+pytest-cov = "^4.1"
+ruff = "^0.3.0"  # Fast linter/formatter replacing Black/Flake8
+mypy = "^1.8"    # Static type checker
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+# TOOL CONFIGURATIONS
+
+[tool.pytest.ini_options]
+addopts = ""
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "D"] # Pyflakes, pycodestyle, isort
+ignore = ["E501"] # Line too long
+
+# Configura specificamente lo stile Google
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.poetry.scripts]
+# Questo crea un comando eseguibile 'agent-cover-report' che chiama la funzione main
+agent-cover-report = "agent_cover.report_generator:main_cli"
