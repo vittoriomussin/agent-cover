@@ -13,10 +13,7 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3.10",
 ]
-packages = [
-    { include = "agent_cover", from = "src" },
-    { include = "prompt_cover", from = "src" }
-]
+packages = [{include = "agent_cover", from = "src"}]
 
 [tool.poetry.dependencies]
 python = "^3.9"
