@@ -1,0 +1,40 @@
+name: Build Docs (Private Artifact)
+
+on:
+  push:
+    branches: ["main"]
+  # Utile per lanciarlo manualmente dalla tab Actions senza dover fare push
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install mkdocs-material mkdocstrings[python]
+          # IMPORTANTE: Installiamo la tua lib affinché mkdocstrings legga il codice
+          pip install . 
+
+      - name: Build Site
+        run: mkdocs build
+        # Questo comando genera la cartella statica 'site/'
+
+      - name: Upload Documentation Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: documentation-html
+          path: site/
+          retention-days: 5 # I file vengono cancellati dopo 5 giorni per risparmiare spazio
