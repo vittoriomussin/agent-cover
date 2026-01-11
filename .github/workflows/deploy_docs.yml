@@ -24,9 +24,10 @@ jobs:
       - name: Install dependencies
         run: |
           pip install --upgrade pip
-          pip install mkdocs-material mkdocstrings[python]
-          # IMPORTANTE: Installiamo la tua lib affinché mkdocstrings legga il codice
-          pip install . 
+          # AGGIUNTO: mkdocs-gen-files in questa lista
+          pip install mkdocs-material mkdocstrings[python] mkdocs-gen-files
+          # Installiamo la tua libreria
+          pip install .
 
       - name: Build Site
         run: mkdocs build
