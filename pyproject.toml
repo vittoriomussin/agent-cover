@@ -12,23 +12,52 @@ classifiers = [
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3.10",
+    "Framework :: Pytest",
 ]
 packages = [{include = "agent_cover", from = "src"}]
 
 [tool.poetry.dependencies]
 python = "^3.9"
 pyyaml = "^6.0"
-# Optional dependencies (Extras)
+packaging = "^23.0"  # Aggiunto perché usato nel codice
+# Optional dependencies
 langchain = { version = "^0.1", optional = true }
+
+# Dependencies per la documentazione (necessarie per mkdocs build)
+mkdocs-material = { version = "^9.0", optional = true }
+mkdocstrings = { version = "^0.24.0", extras = ["python"], optional = true }
+mkdocs-gen-files = { version = "^0.5.0", optional = true }
+pytest = { version = "^8.0", optional = true }
+pytest-cov = { version = "^4.1", optional = true }
 
 [tool.poetry.extras]
 langchain = ["langchain"]
+# Questo gruppo 'dev' è quello che viene installato da "pip install .[dev]" nella CI
+dev = [
+    "pytest", 
+    "pytest-cov", 
+    "mkdocs-material", 
+    "mkdocstrings", 
+    "mkdocs-gen-files"
+]
 
 [tool.poetry.dev-dependencies]
+# Queste servono se usi 'poetry install' in locale
 pytest = "^8.0"
 pytest-cov = "^4.1"
-ruff = "^0.3.0"  # Fast linter/formatter replacing Black/Flake8
-mypy = "^1.8"    # Static type checker
+ruff = "^0.3.0"
+mypy = "^1.8"
+mkdocs-material = "^9.0"
+mkdocstrings = {extras = ["python"], version = "^0.24.0"}
+mkdocs-gen-files = "^0.5.0"
+
+# --- PUNTO CRITICO: Registrazione del Plugin Pytest ---
+# Senza questo blocco, pytest ignora il tuo codice!
+[tool.poetry.plugins."pytest11"]
+agent_cover = "agent_cover.plugin"
+
+[tool.poetry.scripts]
+agent-cover-report = "agent_cover.sdk:generate_report_cli" # Ho puntato a sdk se report_generator non esiste, verifica il path
 
 [build-system]
 requires = ["poetry-core"]
@@ -37,7 +66,7 @@ build-backend = "poetry.core.masonry.api"
 # TOOL CONFIGURATIONS
 
 [tool.pytest.ini_options]
-addopts = ""
+addopts = "--prompt-cov" # Attiva il plugin di default
 testpaths = ["tests"]
 
 [tool.ruff]
@@ -48,10 +77,5 @@ target-version = "py310"
 select = ["E", "F", "I", "D"] # Pyflakes, pycodestyle, isort
 ignore = ["E501"] # Line too long
 
-# Configura specificamente lo stile Google
 [tool.ruff.lint.pydocstyle]
 convention = "google"
-
-[tool.poetry.scripts]
-# Questo crea un comando eseguibile 'agent-cover-report' che chiama la funzione main
-agent-cover-report = "agent_cover.report_generator:main_cli"
