@@ -24,8 +24,8 @@ jobs:
       - name: Install dependencies
         run: |
           pip install --upgrade pip
-          # AGGIUNTO: mkdocs-gen-files in questa lista
-          pip install mkdocs-material mkdocstrings[python] mkdocs-gen-files
+          # AGGIUNTO: mkdocs-literate-nav e mkdocs-section-index
+          pip install mkdocs-material mkdocstrings[python] mkdocs-gen-files mkdocs-literate-nav mkdocs-section-index
           # Installiamo la tua libreria
           pip install .
 
