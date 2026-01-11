@@ -21,9 +21,13 @@ rendered and sent to the LLM, even though we never "touched" the variable itself
 import re
 from typing import Any, Callable, Dict, List, Optional
 
-from langchain_core.callbacks import (
-    BaseCallbackHandler,  # Imports the base class for callback handlers
-)
+try:
+    from langchain_core.callbacks import BaseCallbackHandler
+except ImportError:
+    # Fallback se LangChain non è installato
+    class BaseCallbackHandler:
+        """Dummy handler for environments without LangChain."""
+        pass
 
 from agent_cover.instrumentation.analyzer import (
     OutputAnalyzer,  # Imports the OutputAnalyzer for analyzing agent outputs
