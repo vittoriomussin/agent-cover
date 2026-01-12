@@ -29,6 +29,7 @@ pytest-cov = { version = "^4.1", optional = true }
 mkdocs-material = { version = "^9.0", optional = true }
 mkdocstrings = { version = "^0.24.0", extras = ["python"], optional = true }
 mkdocs-gen-files = { version = "^0.5.0", optional = true } # <--- ECCO IL FIX PER L'ERRORE
+pytest-asyncio = { version = "^0.23.0", optional = true }
 
 [tool.poetry.extras]
 langchain = ["langchain"]
@@ -69,6 +70,10 @@ build-backend = "poetry.core.masonry.api"
 [tool.pytest.ini_options]
 # addopts = "--prompt-cov"
 testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = [
+    "asyncio: mark test as async"
+]
 
 [tool.ruff]
 line-length = 88
