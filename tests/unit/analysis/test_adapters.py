@@ -53,8 +53,8 @@ def test_dataclass_adapter_handling():
     # 3. Field Extraction
     fields = adapter.get_fields(UserDataclass)
     assert "name" in fields
-    assert isinstance(fields["name"], str)
-    assert isinstance(fields["age"], int)
+    assert fields["name"] == str #noqa
+    assert fields["age"] == int #noqa
     assert fields["tags"] == List[str]
 
     # 4. Conversion to Dict

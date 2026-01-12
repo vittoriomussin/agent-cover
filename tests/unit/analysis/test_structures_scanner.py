@@ -42,20 +42,20 @@ class MockTestAdapter(StructureAdapter):
 
     It allows us to inject arbitrary fields without needing actual Pydantic installed.
     """
-    def __init__(self, fields: dict = None, handles_type=MockModel):
+    def __init__(self, fields: dict = None, handles_type=MockModel): #noqa: D107
         self.fields = fields or {}
         self.handles_type = handles_type
 
-    def can_handle_class(self, cls: type) -> bool:
+    def can_handle_class(self, cls: type) -> bool: #noqa: D102
         return cls == self.handles_type
 
-    def can_handle_instance(self, obj: typing.Any) -> bool:
+    def can_handle_instance(self, obj: typing.Any) -> bool: #noqa: D102
         return isinstance(obj, self.handles_type)
 
-    def get_fields(self, cls: type) -> dict[str, type]:
+    def get_fields(self, cls: type) -> dict[str, type]: #noqa: D102
         return self.fields
 
-    def to_dict(self, obj: typing.Any) -> dict:
+    def to_dict(self, obj: typing.Any) -> dict: #noqa: D102
         return {}
 
 class ConfigurableMockInspector(InspectionProvider):
@@ -63,16 +63,16 @@ class ConfigurableMockInspector(InspectionProvider):
 
     Allows testing path filtering logic (e.g., ignoring site-packages).
     """
-    def __init__(self, file_path: str = "/root/app/models.py", fail_getfile: bool = False):
+    def __init__(self, file_path: str = "/root/app/models.py", fail_getfile: bool = False): #noqa: D107
         self.file_path = file_path
         self.fail_getfile = fail_getfile
 
-    def get_file(self, obj: typing.Any) -> str:
+    def get_file(self, obj: typing.Any) -> str: #noqa: D102
         if self.fail_getfile:
             raise TypeError("Built-in module or undefined file")
         return self.file_path
 
-    def get_source_lines(self, obj: typing.Any) -> typing.Tuple[typing.List[str], int]:
+    def get_source_lines(self, obj: typing.Any) -> typing.Tuple[typing.List[str], int]: #noqa: D102
         return (["class Foo:", "    pass"], 10)
 
 @pytest.fixture
