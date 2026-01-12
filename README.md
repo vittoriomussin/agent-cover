@@ -4,7 +4,7 @@ AgentCover is a lightweight, framework-agnostic tool to measure tool usage cover
 # Agent Cover
 
 [![PyPI version](https://badge.fury.io/py/agent-cover.svg)](https://badge.fury.io/py/agent-cover)
-[![Tests](https://github.com/TUO_USER/agent-cover/actions/workflows/tests.yml/badge.svg)](https://github.com/TUO_USER/agent-cover/actions/workflows/tests.yml)
-[![Docs](https://github.com/TUO_USER/agent-cover/actions/workflows/deploy_docs.yml/badge.svg)](https://github.com/TUO_USER/agent-cover/actions/workflows/deploy_docs.yml)
+[![Tests](https://github.com/vittoriomussin/agent-cover/actions/workflows/tests.yml/badge.svg)](https://github.com/TUO_USER/agent-cover/actions/workflows/tests.yml)
+[![Docs](https://github.com/vittoriomussin/agent-cover/actions/workflows/deploy_docs.yml/badge.svg)](https://github.com/TUO_USER/agent-cover/actions/workflows/deploy_docs.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Code style: ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
