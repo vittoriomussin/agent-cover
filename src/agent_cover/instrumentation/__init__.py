@@ -134,13 +134,30 @@ from agent_cover.registry import AgentRegistry, get_registry
 from .agents.patcher import AgentInstrumentor
 from .callbacks import CoverageCallbackHandler, GlobalCallbackInstrumentor
 from .llm_providers.patcher import LLMProviderInstrumentor
-from .promptflow.patcher import PromptFlowInstrumentor
+from .promptflow.patcher import PromptFlowInstrumentor, instrument_promptflow
 
 # Instrumentation classes imports
 from .prompts.patcher import PromptInstrumentor, register_existing_prompts
 from .raw_strings.scanner import scan_raw_string_prompts
 from .structures.scanner import InspectionProvider, scan_pydantic_models
 from .tools.patcher import ToolInstrumentor
+
+__all__ = [
+    "instrument_all",
+    "scan_static_definitions",
+    "AgentInstrumentor",
+    "CoverageCallbackHandler",
+    "GlobalCallbackInstrumentor",
+    "LLMProviderInstrumentor",
+    "PromptFlowInstrumentor",
+    "instrument_promptflow",
+    "PromptInstrumentor",
+    "register_existing_prompts",
+    "scan_raw_string_prompts",
+    "InspectionProvider",
+    "scan_pydantic_models",
+    "ToolInstrumentor",
+]
 
 DEBUG = os.getenv("AGENT_COVER_DEBUG", "0") == "1"
 

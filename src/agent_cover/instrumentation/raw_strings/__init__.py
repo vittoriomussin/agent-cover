@@ -10,6 +10,12 @@ Since raw strings are not objects, they cannot be patched directly. This module 
 * **Enables:** [CoverageCallbackHandler][agent_cover.instrumentation.callbacks.CoverageCallbackHandler] (The handler uses the regexes generated here to match runtime text).
 * **Configured by:** CLI flags (`--prompt-prefixes`, `--prompt-suffixes`).
 
+## ⚠️ Limitations
+
+**Global Scope Only:**
+Currently, this scanner uses runtime introspection (`vars(module)`). Therefore, it **only detects global module-level constants**. 
+Variables defined inside functions (local scope) are invisible to the scanner and will not be tracked.
+
 ## ⚙️ How it works
 
 1.  **Static Scan:** It iterates through loaded modules looking for variables like `PROMPT_SALES`.

@@ -85,9 +85,19 @@ def safe_wraps(original_func: Callable) -> Callable:
             Callable: The wrapped function with preserved metadata.
         """
         try:
-            return functools.wraps(original_func)(wrapper)
+            # Apply standard wraps. Note: In Python 3.12+, wraps may suppress 
+            # AttributeError internally if attributes are missing on original_func.
+            wrapper = functools.wraps(original_func)(wrapper)
+            
+            # Explicitly check if critical attributes are accessible.
+            # If original_func raises AttributeError here (e.g., a Broken Mock),
+            # we force an exception to trigger the fallback block below.
+            _ = original_func.__name__
+            
+            return wrapper
         except (AttributeError, ValueError):
             # Manual fallback for Mock objects that don't have __name__ etc.
+            # We use getattr with default because accessing __name__ directly might raise.
             wrapper.__name__ = getattr(original_func, "__name__", "mock_wrapper")  # Set name
             wrapper.__doc__ = getattr(original_func, "__doc__", "")  # Set docstring
             return wrapper

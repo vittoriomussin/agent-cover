@@ -72,12 +72,22 @@ def _create_robust_regex(text: str) -> str:
     Returns:
         A string representing the robust regular expression.
     """
-    text = text.strip()
-    if not text:
+    # 1. Normalize whitespace first: turn all newlines/tabs into single spaces
+    clean_text = ' '.join(text.split())
+    if not clean_text:
         return ""
-    escaped_text = re.escape(text)
+    
+    # 2. Escape the normalized string
+    escaped_text = re.escape(clean_text)
+    
+    # 3. Restore F-String variables ({var} -> .*?)
+    # Note: re.escape might escape '{' to '\{' depending on python version
     escaped_text = re.sub(r"\\\{[a-zA-Z0-9_]+\\\}", r".*?", escaped_text)
-    escaped_text = re.sub(r"\\?\s+", r"\\s+", escaped_text)
+    
+    # 4. Allow flexible whitespace in the regex (\s+)
+    # Replace literal spaces with \s+ to match newlines/tabs at runtime
+    escaped_text = escaped_text.replace(r"\ ", r"\s+")
+    
     return escaped_text
 
 # --- DEFAULT HELPERS ---
