@@ -1,24 +1,31 @@
-import pytest
-from unittest.mock import MagicMock
-from agent_cover.reporting.html import generate_html_report
-from agent_cover.config import AgentCoverConfig, DecisionConfig
+"""Tests for the HTML report generation functionality."""
 
-# --- MOCK WRITER ---
-# Cattura l'output in memoria invece di scrivere su file
+from agent_cover.config import AgentCoverConfig, DecisionConfig
+from agent_cover.reporting.html import generate_html_report
+
+# ==========================================
+# 1. Helper Classes
+# ==========================================
+
 class MemoryWriter:
-    def __init__(self):
+    """Captures output in memory instead of writing to a file."""
+    def __init__(self): #noqa: D107
         self.path = None
         self.content = None
 
-    def __call__(self, path, content):
+    def __call__(self, path, content): #noqa: D102
         self.path = path
         self.content = content
 
+# ==========================================
+# 2. Test Cases
+# ==========================================
+
 def test_html_generation_basic_structure():
-    """Verifica che venga generato un file index.html valido."""
+    """Verifies that a valid index.html file is generated."""
     writer = MemoryWriter()
     
-    # Dati minimi
+    # Minimal data
     definitions = {}
     executions = set()
     
@@ -34,9 +41,9 @@ def test_html_generation_basic_structure():
     assert "No decisions or tools detected" in writer.content
 
 def test_html_calculates_coverage_percentages():
-    """
-    Verifica che le percentuali e le classi CSS (green/red) siano corrette.
-    Scenario: 1 Tool coperto, 1 Tool mancato -> 50%.
+    """Verifies that percentages and CSS classes (green/red) are correct.
+
+    Scenario: 1 Tool covered, 1 Tool missed -> 50%.
     """
     writer = MemoryWriter()
     
@@ -48,22 +55,20 @@ def test_html_calculates_coverage_percentages():
     
     generate_html_report(definitions, executions, writer_func=writer)
     
-    # Verifica calcolo (cerca "50%" nell'HTML)
+    # Verify calculation (search for "50%" in HTML)
     assert "50%" in writer.content
     
-    # Verifica classi CSS
-    # tool_ok -> hit -> icona ✅
+    # Verify CSS classes
+    # tool_ok -> hit -> icon ✅
     assert "✅" in writer.content 
-    # tool_ko -> miss -> icona ❌
+    # tool_ko -> miss -> icon ❌
     assert "❌" in writer.content
 
 def test_html_renders_business_decisions():
-    """
-    Verifica che la sezione Business Logic (YAML) venga renderizzata.
-    """
+    """Verifies that the Business Logic section (YAML) is rendered."""
     writer = MemoryWriter()
     
-    # Configurazione Decisioni
+    # Decision Configuration
     config = AgentCoverConfig(decisions=[
         DecisionConfig(
             id="intent_check", 
@@ -73,7 +78,7 @@ def test_html_renders_business_decisions():
         )
     ])
     
-    # Hits: Abbiamo visto solo "BUY"
+    # Hits: We only saw "BUY"
     decision_hits = {"intent_check": {"BUY"}}
     
     generate_html_report(
@@ -86,15 +91,15 @@ def test_html_renders_business_decisions():
     
     html = writer.content
     
-    # Deve contenere la tabella Business Logic
+    # Must contain the Business Logic table
     assert "Business Logic (Configured)" in html
     assert "intent_check" in html
     
-    # Verifica visualizzazione valori
-    # "BUY" dovrebbe avere la classe 'hit'
+    # Verify value visualization
+    # "BUY" should have the 'hit' class
     assert 'tag hit">BUY</span>' in html
-    # "SELL" dovrebbe avere la classe 'miss'
+    # "SELL" should have the 'miss' class
     assert 'tag miss">SELL</span>' in html
     
-    # Copertura parziale (1 su 2 -> 50%)
+    # Partial coverage (1 out of 2 -> 50%)
     assert "50%" in html

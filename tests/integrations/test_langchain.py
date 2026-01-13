@@ -1,5 +1,4 @@
-"""
-Integration tests for the LangChain framework.
+"""Integration tests for the LangChain framework.
 
 This module verifies that AgentCover correctly intercepts and records:
 1. Prompt Template formatting and execution.
@@ -9,15 +8,15 @@ This module verifies that AgentCover correctly intercepts and records:
 It uses a local Mock LLM to avoid import errors across different LangChain versions.
 """
 
-import os
-import sys
+from typing import Any, List, Mapping, Optional
+
 import pytest
-from typing import Any, List, Optional, Mapping
+
+from agent_cover.context import get_global_context_manager
+from agent_cover.instrumentation import instrument_all
 
 # Import agent-cover components
 from agent_cover.registry import get_registry
-from agent_cover.instrumentation import instrument_all
-from agent_cover.context import get_global_context_manager
 
 # --- ROBUST IMPORTS FOR CROSS-VERSION COMPATIBILITY ---
 langchain = pytest.importorskip("langchain")
@@ -52,8 +51,9 @@ except ImportError:
 # ==========================================
 
 class SimpleMockLLM(LLM):
-    """
-    A minimal Mock LLM defined locally to avoid ImportError with FakeListLLM 
+    """A minimal Mock LLM.
+     
+    Defined locally to avoid ImportError with FakeListLLM
     which moves between langchain-community and core across versions.
     """
     response: str = "Mock response"
@@ -76,9 +76,7 @@ class SimpleMockLLM(LLM):
 
 @pytest.fixture(autouse=True)
 def setup_teardown_coverage():
-    """
-    Fixture to reset the AgentRegistry and re-run instrumentation before each test.
-    """
+    """Fixture to reset the AgentRegistry and re-run instrumentation before each test."""
     # 1. Reset Registry state
     registry = get_registry()
     registry.clear()
@@ -101,9 +99,7 @@ def setup_teardown_coverage():
 # ==========================================
 
 def test_langchain_prompt_template_tracking():
-    """
-    Verifies that formatting a LangChain PromptTemplate triggers a coverage hit.
-    """
+    """Verifies that formatting a LangChain PromptTemplate triggers a coverage hit."""
     if ChatPromptTemplate is None:
         pytest.skip("ChatPromptTemplate could not be imported")
 
@@ -137,9 +133,7 @@ def test_langchain_prompt_template_tracking():
 # ==========================================
 
 def test_langchain_agent_tool_execution():
-    """
-    Verifies that a custom @tool used inside an agent loop is correctly tracked.
-    """
+    """Verifies that a custom @tool used inside an agent loop is correctly tracked."""
     if LLM is None:
         pytest.skip("Base LLM class missing, cannot run agent tests")
 
@@ -190,9 +184,7 @@ def test_langchain_agent_tool_execution():
 
 @pytest.mark.asyncio
 async def test_async_chain_execution():
-    """
-    Verifies that instrumentation works correctly in async contexts (ainvoke).
-    """
+    """Verifies that instrumentation works correctly in async contexts (ainvoke)."""
     if ChatPromptTemplate is None:
         pytest.skip("ChatPromptTemplate missing")
 
