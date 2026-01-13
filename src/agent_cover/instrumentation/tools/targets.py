@@ -30,22 +30,34 @@ SUPPORTED_TOOLS: TargetList = [
         "methods": ["_run", "_arun"]
     },
     
-    # --- LLAMA INDEX ---
+    # --- LLAMA INDEX (Modern v0.10+) ---
     {
         "module": "llama_index.core.tools",
         "class_name": "BaseTool",
-        "methods": ["__call__", "call", "acall"]
+        "methods": ["__call__", "call", "acall"],
+        "min_version": "0.10.0",
     },
     {
         "module": "llama_index.core.tools",
         "class_name": "FunctionTool",
-        "methods": ["__call__", "call"]
+        "methods": ["__call__", "call"],
+        "min_version": "0.10.0",
+    },
+
+    # --- LLAMA INDEX (Legacy v0.9.x) ---
+    {
+        "module": "llama_index.tools",
+        "class_name": "BaseTool",
+        "methods": ["__call__", "call", "acall"],
+        "max_version": "0.10.0",
+    },
+    {
+        "module": "llama_index.tools",
+        "class_name": "FunctionTool",
+        "methods": ["__call__", "call"],
+        "max_version": "0.10.0",
     }
 ]
-"""A list of supported tools and their methods for instrumentation.
-
-Each dictionary represents a tool with its module, class name, and methods.
-"""
 
 def get_tool_targets() -> TargetList:
     """Returns the list of supported tools.

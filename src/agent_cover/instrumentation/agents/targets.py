@@ -24,7 +24,7 @@ SUPPORTED_AGENTS: TargetList = [
             "stream": STRATEGY_SYNC_GEN,
             "astream": STRATEGY_ASYNC_GEN,
         },
-        "min_version": "0.1.0",  #: Example of version constraint.
+        "min_version": "0.1.0",
     },
     {
         "module": "langchain.chains",
@@ -33,7 +33,8 @@ SUPPORTED_AGENTS: TargetList = [
             "invoke": STRATEGY_SYNC,
         },
     },
-    # --- LLAMA INDEX ---
+    
+    # --- LLAMA INDEX (Modern v0.10+) ---
     {
         "module": "llama_index.core.agent",
         "class_name": "AgentRunner",
@@ -41,10 +42,19 @@ SUPPORTED_AGENTS: TargetList = [
             "chat": STRATEGY_SYNC,
             "achat": STRATEGY_ASYNC,
         },
-        "max_version": "0.10.0",  #: Example: we do not support hypothetical future versions.
+        "min_version": "0.10.0", # Solo per versioni nuove
+    },
+    # --- LLAMA INDEX (Legacy v0.9.x) ---
+    {
+        "module": "llama_index.agent",
+        "class_name": "AgentRunner",
+        "methods": {
+            "chat": STRATEGY_SYNC,
+            "achat": STRATEGY_ASYNC,
+        },
+        "max_version": "0.10.0", # Solo per versioni vecchie
     },
 ]
-"""A list of supported agent classes and their methods."""
 
 def get_agent_targets() -> TargetList:
     """Returns the list of supported agent targets.
