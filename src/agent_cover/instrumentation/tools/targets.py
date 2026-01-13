@@ -44,7 +44,8 @@ SUPPORTED_TOOLS: TargetList = [
         "min_version": "0.10.0",
     },
 
-    # --- LLAMA INDEX (Legacy v0.9.x) - Package Level ---
+    # --- LLAMA INDEX (Legacy v0.9.x) ---
+    # 1. Package Level (Exposed)
     {
         "module": "llama_index.tools",
         "class_name": "BaseTool",
@@ -57,17 +58,25 @@ SUPPORTED_TOOLS: TargetList = [
         "methods": ["__call__", "call"],
         "max_version": "0.10.0",
     },
-    # --- LLAMA INDEX (Legacy v0.9.x) - Submodule Level (CRITICAL FIX) ---
+    # 2. Submodule Level (Physical Location)
     {
         "module": "llama_index.tools.function_tool",
         "class_name": "FunctionTool",
         "methods": ["__call__", "call"],
         "max_version": "0.10.0",
     },
+    # 3. Types Module (CRITICO: Dove BaseTool è realmente definito in legacy)
     {
         "module": "llama_index.tools.types",
         "class_name": "BaseTool",
         "methods": ["__call__", "call", "acall"],
+        "max_version": "0.10.0",
+    },
+    {
+        "module": "llama_index.tools.types",
+        "class_name": "FunctionTool",
+        # A volte FunctionTool è importato anche qui per typing
+        "methods": ["__call__", "call"],
         "max_version": "0.10.0",
     }
 ]
