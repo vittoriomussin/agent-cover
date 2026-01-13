@@ -6,6 +6,7 @@ It handles both the static definition registration (location in code) and
 dynamic execution tracking.
 """
 
+import functools
 import inspect
 import os
 from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple
@@ -183,10 +184,14 @@ class ToolInstrumentor(BaseInstrumentor):
         is_async = inspect.iscoroutinefunction(original_method)
 
         if is_async:
+            # [FIX] Aggiunto @functools.wraps per preservare la firma
+            @functools.wraps(original_method)
             async def wrapper(instance, *args, **kwargs):
                 self._record_tool_usage(instance)
                 return await original_method(instance, *args, **kwargs)
         else:
+            # [FIX] Aggiunto @functools.wraps per preservare la firma
+            @functools.wraps(original_method)
             def wrapper(instance, *args, **kwargs):
                 self._record_tool_usage(instance)
                 return original_method(instance, *args, **kwargs)

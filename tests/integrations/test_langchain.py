@@ -20,23 +20,18 @@ from agent_cover.instrumentation import instrument_all
 from agent_cover.context import get_global_context_manager
 
 # --- ROBUST IMPORTS FOR CROSS-VERSION COMPATIBILITY ---
-# LangChain structure changed significantly between 0.1, 0.2 and 0.3.
-# We use try/except blocks to import from the correct location.
-
 langchain = pytest.importorskip("langchain")
 
 # 1. ChatPromptTemplate Import Strategy
 try:
-    # Modern LangChain (0.2+)
     from langchain_core.prompts import ChatPromptTemplate
 except ImportError:
     try:
-        # Legacy LangChain (0.1)
         from langchain.prompts import ChatPromptTemplate
     except ImportError:
         ChatPromptTemplate = None
 
-# 2. LLM Base Class Import Strategy (for our Mock)
+# 2. LLM Base Class Import Strategy
 try:
     from langchain_core.language_models.llms import LLM
 except ImportError:
@@ -50,12 +45,6 @@ try:
     from langchain_core.tools import tool
 except ImportError:
     from langchain.tools import tool
-
-# 4. Agent Executor (Stable usually)
-try:
-    from langchain.agents import AgentExecutor
-except ImportError:
-    AgentExecutor = None
 
 
 # ==========================================
@@ -89,7 +78,6 @@ class SimpleMockLLM(LLM):
 def setup_teardown_coverage():
     """
     Fixture to reset the AgentRegistry and re-run instrumentation before each test.
-    This ensures a clean state and prevents cross-contamination between tests.
     """
     # 1. Reset Registry state
     registry = get_registry()
@@ -117,7 +105,7 @@ def test_langchain_prompt_template_tracking():
     Verifies that formatting a LangChain PromptTemplate triggers a coverage hit.
     """
     if ChatPromptTemplate is None:
-        pytest.skip("ChatPromptTemplate could not be imported (version mismatch)")
+        pytest.skip("ChatPromptTemplate could not be imported")
 
     registry = get_registry()
 
@@ -127,29 +115,18 @@ def test_langchain_prompt_template_tracking():
         ("user", "{input}")
     ])
 
-    # Simulate the usage of the prompt (formatting)
+    # Simulate usage
     _ = prompt.format_messages(name="Botty", input="Hello coverage!")
 
     # --- ASSERTIONS ---
-    
-    # 1. Check if the PROMPT definition was registered
     definitions = registry.definitions
     prompt_def = None
     for key, meta in definitions.items():
-        # AgentCover registers prompts scanning the code or runtime objects
         if meta.get("kind") == "PROMPT" and "You are a helpful assistant" in key:
             prompt_def = key
             break
     
-    # Depending on how the test runs (discovery vs runtime), definition might appear differently.
-    # If definition check fails but execution passes, it's still partially working.
-    
-    # 2. Check if the PROMPT was marked as executed
-    # We look into executions. Note: agent-cover needs to map the formatted string 
-    # back to the definition.
-    
-    # NOTE: If direct matching fails in test environment due to file paths, 
-    # we check if *any* prompt execution was recorded if we found the definition.
+    # Check execution
     if prompt_def:
         assert prompt_def in registry.executions or len(registry.executions) > 0, \
             "The prompt was formatted but not marked as executed."
@@ -174,25 +151,23 @@ def test_langchain_agent_tool_execution():
         """Searches the mock database."""
         return "Database Result: 42"
 
-    # Define a mock LLM
-    llm = SimpleMockLLM(response="I checked the database.")
-
     # --- SIMULATE AGENT FLOW MANUALLY ---
-    # We manually simulate the agent context because creating a full AgentExecutor
-    # with tools requires specific versions of langchain (create_tool_calling_agent vs initialize_agent)
-    # which breaks easily in matrix tests.
     
+    # Use a dictionary input for invocation.
+    # Why? Newer LangChain versions (StructuredTool) are strict about argument parsing.
+    # Passing a raw string to .invoke() when patched can cause "missing keyword argument 'config'" errors.
+    tool_input = {"query": "query outside"}
+
     # 1. Call OUTSIDE of agent context -> Should NOT be recorded
-    search_database.invoke("query outside")
+    search_database.invoke(tool_input)
     
-    # Verify tool ID existence
+    # Check if tool definition exists
     tool_id = None
     for key in registry.definitions.keys():
         if ":TOOL:search_database" in key:
             tool_id = key
             break
             
-    # If discovery ran, tool should be there
     if tool_id:
         assert tool_id not in registry.executions, "Tool executed outside context should not be recorded."
 
@@ -200,7 +175,7 @@ def test_langchain_agent_tool_execution():
     ctx = get_global_context_manager()
     token = ctx.set_active(True)
     try:
-        search_database.invoke("query inside")
+        search_database.invoke({"query": "query inside"})
     finally:
         ctx.reset(token)
 
@@ -226,17 +201,28 @@ async def test_async_chain_execution():
     # Define a prompt
     prompt = ChatPromptTemplate.from_template("Tell me a joke about {topic}")
     
-    # Manually activate context to simulate an async agent runner
+    # --- CROSS-VERSION ASYNC SUPPORT ---
+    # Older LangChain versions (Legacy) might not have 'aformat_messages'.
+    # We detect capability to avoid AttributeError.
+    
+    method_to_call = None
+    if hasattr(prompt, "aformat_messages"):
+        method_to_call = prompt.aformat_messages
+    elif hasattr(prompt, "aformat"):
+        method_to_call = prompt.aformat
+    else:
+        pytest.skip("No async format method found on this version of ChatPromptTemplate")
+
+    # Manually activate context
     ctx = get_global_context_manager()
     token = ctx.set_active(True)
     
     try:
-        # Async format
-        await prompt.aformat_messages(topic="testing")
+        # Async format using the detected method
+        await method_to_call(topic="testing")
     finally:
         ctx.reset(token)
 
     # --- ASSERTIONS ---
-    # Relaxed assertion: check if *any* prompt execution happened
     has_executions = len(registry.executions) > 0
     assert has_executions, "Async prompt formatting did not register any execution."
