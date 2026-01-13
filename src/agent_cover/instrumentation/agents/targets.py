@@ -42,7 +42,7 @@ SUPPORTED_AGENTS: TargetList = [
             "chat": STRATEGY_SYNC,
             "achat": STRATEGY_ASYNC,
         },
-        "min_version": "0.10.0", # Solo per versioni nuove
+        "min_version": "0.10.0",
     },
     # --- LLAMA INDEX (Legacy v0.9.x) ---
     {
@@ -52,7 +52,17 @@ SUPPORTED_AGENTS: TargetList = [
             "chat": STRATEGY_SYNC,
             "achat": STRATEGY_ASYNC,
         },
-        "max_version": "0.10.0", # Solo per versioni vecchie
+        "max_version": "0.10.0",
+    },
+    # --- LLAMA INDEX (Legacy Submodules) ---
+    {
+        "module": "llama_index.agent.runner.base",
+        "class_name": "AgentRunner",
+        "methods": {
+            "chat": STRATEGY_SYNC,
+            "achat": STRATEGY_ASYNC,
+        },
+        "max_version": "0.10.0",
     },
 ]
 

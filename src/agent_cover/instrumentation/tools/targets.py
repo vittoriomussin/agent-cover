@@ -44,7 +44,7 @@ SUPPORTED_TOOLS: TargetList = [
         "min_version": "0.10.0",
     },
 
-    # --- LLAMA INDEX (Legacy v0.9.x) ---
+    # --- LLAMA INDEX (Legacy v0.9.x) - Package Level ---
     {
         "module": "llama_index.tools",
         "class_name": "BaseTool",
@@ -55,6 +55,19 @@ SUPPORTED_TOOLS: TargetList = [
         "module": "llama_index.tools",
         "class_name": "FunctionTool",
         "methods": ["__call__", "call"],
+        "max_version": "0.10.0",
+    },
+    # --- LLAMA INDEX (Legacy v0.9.x) - Submodule Level (CRITICAL FIX) ---
+    {
+        "module": "llama_index.tools.function_tool",
+        "class_name": "FunctionTool",
+        "methods": ["__call__", "call"],
+        "max_version": "0.10.0",
+    },
+    {
+        "module": "llama_index.tools.types",
+        "class_name": "BaseTool",
+        "methods": ["__call__", "call", "acall"],
         "max_version": "0.10.0",
     }
 ]
