@@ -52,7 +52,7 @@ class ToolInstrumentor(BaseInstrumentor):
         module_iterator: Optional[Callable[[], Dict[str, Any]]] = None,
         importer_func: Optional[Callable[[str], Any]] = None,
         targets_provider: Optional[Callable[[], List[Tuple]]] = None,
-        stack_walker: Optional[Callable[[Any], Iterator[Any]]] = None,  # <--- STACK WALKER INJECTION
+        stack_walker: Optional[Callable[[Any], Iterator[Any]]] = None,
     ):
         """Initializes the ToolInstrumentor.
 
@@ -135,7 +135,7 @@ class ToolInstrumentor(BaseInstrumentor):
             try:
                 tool_name = getattr(instance, "name", None)
                 if tool_name:
-                    # [CHANGE] Passing the injected stack_walker
+                    # Passing the injected stack_walker
                     raw_loc = get_definition_location(
                         registry=self.registry,
                         stack_walker=self.stack_walker
@@ -144,7 +144,7 @@ class ToolInstrumentor(BaseInstrumentor):
                     line_num = 0
                     try:
                         line_num = int(raw_loc.split(':')[1])
-                    except Exception:  # pylint: disable=bare-except
+                    except Exception:
                         pass
 
                     canonical_id = f"{file_path}:TOOL:{tool_name}"
@@ -194,11 +194,16 @@ class ToolInstrumentor(BaseInstrumentor):
         self._safe_patch(cls, method_name, wrapper)
 
     def _record_tool_usage(self, tool_instance: Any) -> None:
-        """Records the usage of a tool in the registry.
+        """Records the usage of a tool in the registry if the context is active.
 
         Args:
             tool_instance: The instance of the tool being used.
         """
+        # [CRITICAL FIX] Check context before recording!
+        # This prevents false positives when tools are used in isolation (e.g. unit tests).
+        if self.context_manager and not self.context_manager.is_active():
+            return
+
         tool_id = self._get_safe_tool_id(tool_instance)
         if tool_id:
             self.registry.register_execution(tool_id)
@@ -248,7 +253,7 @@ class ToolInstrumentor(BaseInstrumentor):
 
                         try:
                             object.__setattr__(val, "_ac_tool_id", canonical_id)
-                        except Exception:  # pylint: disable=bare-except
+                        except Exception:
                             pass
 
                         if canonical_id not in self.registry.definitions:
