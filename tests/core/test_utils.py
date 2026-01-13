@@ -136,12 +136,12 @@ def test_internal_filter_logic():
 
 class MockCode:
     """Helper to mock the code object of a frame."""
-    def __init__(self, filename):
+    def __init__(self, filename): #noqa: D107
         self.co_filename = filename
 
 class MockFrame:
     """Helper to simulate a Python stack frame."""
-    def __init__(self, filename, lineno, lasti=0, globals_dict=None):
+    def __init__(self, filename, lineno, lasti=0, globals_dict=None): #noqa: D107
         self.f_code = MockCode(filename)
         self.f_lineno = lineno
         self.f_lasti = lasti
@@ -184,7 +184,7 @@ def test_get_definition_location_all_internal():
     
     location = get_definition_location(
         root_path="/app",
-        internal_filter=lambda f, l: True, # Filter EVERYTHING
+        internal_filter=lambda f, l: True, # Filter EVERYTHING #noqa: E741
         stack_walker=lambda s: frames
     )
     
@@ -203,7 +203,7 @@ def test_get_definition_location_broken_frames():
     
     location = get_definition_location(
         root_path="/app",
-        internal_filter=lambda f, l: False,
+        internal_filter=lambda f, l: False, #noqa: E741
         stack_walker=lambda s: [broken_frame, valid_frame]
     )
     
@@ -230,7 +230,7 @@ def test_get_definition_location_registry_logic():
     loc_a = get_definition_location(
         registry=registry,
         root_path="/app",
-        internal_filter=lambda f, l: False,
+        internal_filter=lambda f, l: False, #noqa: E741
         stack_walker=lambda s: [frame_a]
     )
     assert loc_a == f"{filename}:{lineno}"
@@ -240,7 +240,7 @@ def test_get_definition_location_registry_logic():
     loc_b = get_definition_location(
         registry=registry,
         root_path="/app",
-        internal_filter=lambda f, l: False,
+        internal_filter=lambda f, l: False, #noqa: E741
         stack_walker=lambda s: [frame_b]
     )
     # Should append counter because it's a new instruction on the same line
@@ -251,7 +251,7 @@ def test_get_definition_location_registry_logic():
     loc_a_again = get_definition_location(
         registry=registry,
         root_path="/app",
-        internal_filter=lambda f, l: False,
+        internal_filter=lambda f, l: False, #noqa: E741
         stack_walker=lambda s: [frame_a]
     )
     # Should return the cached ID for instruction 0

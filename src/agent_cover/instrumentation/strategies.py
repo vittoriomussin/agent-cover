@@ -117,54 +117,63 @@ class SyncGenContextWrapper(BaseExecutionStrategy):
     """Wraps synchronous generators (functions using `yield`).
 
     Generators are tricky because execution pauses and resumes. This wrapper
-    ensures the Agent context is active *every time* the generator yields a value.
+    ensures the Agent context is active *every time* the generator executes code,
+    but inactive when it yields control back to the caller.
     """
 
     def wrap(self, original: Callable, ctx_manager: AgentContextManager) -> Callable:
-        """Wraps a synchronous generator method to activate and deactivate the agent context.
+        """Wraps a synchronous generator method.
 
-        Args:
-            original: The original synchronous generator method.
-            ctx_manager: The AgentContextManager used to manage the execution context.
-
-        Returns:
-            Callable: A wrapper function that yields from the original generator within the context.
+        We cannot use `yield from` inside a `try/finally` because that keeps
+        the context active while the generator is suspended. We must iterate manually.
         """
         def wrapper(instance: Any, *args: Any, **kwargs: Any) -> Iterator[Any]:
-            """The generator wrapper function handling the context lifecycle."""
-            token = ctx_manager.set_active(True)  # Activate the agent context
-            try:
-                yield from original(instance, *args, **kwargs)  # Execute the original method
-            finally:
-                ctx_manager.reset(token)  # Reset the agent context
+            iterator = original(instance, *args, **kwargs)
+            while True:
+                token = ctx_manager.set_active(True)
+                try:
+                    value = next(iterator)
+                except StopIteration:
+                    ctx_manager.reset(token)
+                    return
+                except Exception:
+                    ctx_manager.reset(token)
+                    raise
+                
+                # Reset BEFORE yielding to caller
+                ctx_manager.reset(token)
+                yield value
+
         return wrapper
 
 class AsyncGenContextWrapper(BaseExecutionStrategy):
     """Strategy for wrapping asynchronous generator methods to manage the agent context.
 
-    Attributes:
-        None
-
-    Methods:
-        wrap: Wraps an asynchronous generator to handle context activation/deactivation.
+    Similar to the sync generator, we must ensure context is active only during
+    the `await` / processing phases inside the generator, and closed during yield.
     """
 
     def wrap(self, original: Callable, ctx_manager: AgentContextManager) -> Callable:
-        """Wraps an asynchronous generator method to activate and deactivate the agent context.
+        """Wraps an asynchronous generator method.
 
-        Args:
-            original: The original asynchronous generator method.
-            ctx_manager: The AgentContextManager used to manage the execution context.
-
-        Returns:
-            Callable: An asynchronous wrapper function that yields from the original generator within the context.
+        Manually iterates using `__anext__` to control context boundaries.
         """
         async def wrapper(instance: Any, *args: Any, **kwargs: Any) -> AsyncIterator[Any]:
-            """The asynchronous generator wrapper function handling the context lifecycle."""
-            token = ctx_manager.set_active(True)  # Activate the agent context
-            try:
-                async for chunk in original(instance, *args, **kwargs):
-                    yield chunk  # Execute the original method
-            finally:
-                ctx_manager.reset(token)  # Reset the agent context
+            iterator = original(instance, *args, **kwargs)
+            while True:
+                token = ctx_manager.set_active(True)
+                try:
+                    # Use manual iteration protocol for async generators
+                    value = await iterator.__anext__()
+                except StopAsyncIteration:
+                    ctx_manager.reset(token)
+                    return
+                except Exception:
+                    ctx_manager.reset(token)
+                    raise
+                
+                # Reset BEFORE yielding to caller
+                ctx_manager.reset(token)
+                yield value
+
         return wrapper

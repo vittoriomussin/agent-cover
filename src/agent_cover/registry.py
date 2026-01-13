@@ -136,22 +136,26 @@ class AgentRegistry:
     def register_definition(
         self, key: str, kind: str, metadata: Dict[str, Any]
     ) -> None:
-        """Registers a definition in the registry.
+        """Registers or updates a definition in the registry.
 
         This method adds a new definition to the registry, associating it
-        with a unique key. The definition includes a kind (e.g., "PROMPT",
-        "TOOL") and metadata.
+        with a unique key. If the key exists, the definition is updated with
+        the new metadata, merging it with existing data.
 
         Args:
             key: The unique key for the definition.
             kind: The type/kind of the definition (e.g., "PROMPT", "TOOL").
             metadata: A dictionary containing the metadata for the definition.
         """
-        if key not in self.definitions:
-            self.definitions[key] = {
-                "type": kind,
-                **metadata
-            }
+        new_data = {
+            "type": kind,
+            **metadata
+        }
+        
+        if key in self.definitions:
+            self.definitions[key].update(new_data)
+        else:
+            self.definitions[key] = new_data
 
     def register_execution(self, key: str) -> None:
         """Registers an execution in the registry.
