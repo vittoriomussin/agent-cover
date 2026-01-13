@@ -139,3 +139,32 @@ def test_llm_provider_uninstrument():
     # Verify restoration
     assert not hasattr(fake_mod.func, "_ac_patched")
     assert fake_mod.func() == "original"
+
+# ==========================================
+# 3. STREAMING & GENERATORS SAFETY
+# ==========================================
+
+def test_llm_provider_ignores_generators_safely():
+    """Verifies that streaming responses (Generators) are ignored and not consumed.
+
+    If an LLM provider returns a generator (stream=True), the instrumentation must NOT
+    iterate over it to extract text, as this would consume the stream and break
+    the application logic that expects to read the chunks later.
+    """
+    inst = LLMProviderInstrumentor()
+    
+    def my_generator():
+        yield "chunk1"
+        yield "chunk2"
+    
+    gen = my_generator()
+    
+    # The default extractors should return None for generators 
+    # (avoiding the risk of consuming the iterator).
+    payload = inst._delegate_extraction(gen)
+    
+    assert payload is None
+    
+    # CRITICAL ASSERTION: The generator must remain intact for the user code.
+    # If the instrumentor iterated over it, this list would be empty.
+    assert list(gen) == ["chunk1", "chunk2"]

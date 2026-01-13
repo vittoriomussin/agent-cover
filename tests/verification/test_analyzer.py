@@ -283,3 +283,29 @@ def test_analyzer_missing_field_in_payload():
     analyzer.analyze(payload)
 
     assert "check.missing" not in registry.decision_hits
+
+def test_analyzer_json_with_comments_or_trailing_commas():
+    """Verifies that the analyzer handles 'dirty' JSON (e.g., trailing commas, comments).
+
+    LLMs often output JavaScript-style objects (valid in JS/Python but invalid in strict JSON).
+    The analyzer should fail the strict JSON parse but successfully fallback to string matching
+    to find the expected values.
+    """
+    registry = AgentRegistry()
+    config = AgentCoverConfig(decisions=[
+        DecisionConfig(id="status", target_field="status", expected_values=["OK"], description="status")
+    ])
+    analyzer = OutputAnalyzer(registry=registry, config=config)
+
+    # This payload fails standard json.loads due to the trailing comma and comment.
+    # The analyzer must catch the exception and fallback to substring search.
+    dirty_json = """
+    {
+        "status": "OK", // This is a comment
+    }
+    """
+    analyzer.analyze(dirty_json)
+    
+    # It must still detect the decision hit via the fallback mechanism
+    assert "status" in registry.decision_hits 
+    assert "OK" in registry.decision_hits["status"]

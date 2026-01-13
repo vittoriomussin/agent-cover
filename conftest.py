@@ -1,6 +1,6 @@
 # /root/agent-cover/conftest.py
-import sys
 import os
+import sys
 
 # 1. Aggiungi la cartella 'src' al Python Path (MANTIENI QUESTO)
 # Questo assicura che "import agent_cover" funzioni nei test
@@ -9,8 +9,12 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "src"
 # 2. RIMUOVI O COMMENTA QUESTA RIGA (CAUSA IL CONFLITTO)
 # pytest_plugins = ["agent_cover.plugin"]
 
+
+from importlib.metadata import PackageNotFoundError, version
+
 import pytest
-from unittest.mock import MagicMock
+from packaging.version import parse as parse_version
+
 from agent_cover.registry import AgentRegistry, _global_registry
 
 pytest_plugins = ["pytester"]  # Enables the 'pytester' fixture
@@ -44,11 +48,8 @@ def mock_module_iterator():
     return _create
 
 
-import pytest
-from importlib.metadata import version, PackageNotFoundError
-from packaging.version import parse as parse_version
 
-def get_installed_version(package_name):
+def get_installed_version(package_name): #noqa: D103
     try:
         return parse_version(version(package_name))
     except PackageNotFoundError:
@@ -57,7 +58,7 @@ def get_installed_version(package_name):
 # --- Marker Custom per le versioni ---
 # Esempio: @pytest.mark.min_version("langchain", "0.1.0")
 
-def pytest_configure(config):
+def pytest_configure(config): #noqa: D103
     config.addinivalue_line(
         "markers", "min_version(package, version): skip test if package version is lower"
     )
@@ -68,7 +69,6 @@ def pytest_configure(config):
 @pytest.fixture(autouse=True)
 def check_version_constraints(request):
     """Fixture automatica che controlla i marker di versione su ogni test."""
-    
     # Controllo min_version
     marker_min = request.node.get_closest_marker("min_version")
     if marker_min:
