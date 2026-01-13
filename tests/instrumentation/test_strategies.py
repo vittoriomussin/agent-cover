@@ -160,9 +160,9 @@ async def test_async_generator_exception_safety():
     wrapped = strategy.wrap(broken_gen, ctx)
     gen = wrapped(None)
 
-    await anext(gen) # First ok
-    
+    await gen.__anext__() # First ok
+
     with pytest.raises(RuntimeError):
-        await anext(gen)
+        await gen.__anext__()
         
     assert ctx.is_active() is False
