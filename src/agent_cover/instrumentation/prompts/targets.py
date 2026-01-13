@@ -33,19 +33,16 @@ SUPPORTED_FRAMEWORKS: TargetList = [
         "module": "llama_index.core.prompts",
         "class_name": "PromptTemplate",
         "methods": ["format"],
-        "min_version": "0.10.0",
     },
     {
         "module": "llama_index.core.prompts",
         "class_name": "SelectorPromptTemplate",
         "methods": ["format"],
-        "min_version": "0.10.0",
     },
     {
         "module": "llama_index.core.prompts",
         "class_name": "ChatPromptTemplate",
         "methods": ["format"],
-        "min_version": "0.10.0",
     },
 
     # --- LLAMA INDEX (Legacy v0.9.x) ---
@@ -53,19 +50,16 @@ SUPPORTED_FRAMEWORKS: TargetList = [
         "module": "llama_index.prompts",
         "class_name": "PromptTemplate",
         "methods": ["format"],
-        "max_version": "0.10.0",
     },
     {
         "module": "llama_index.prompts",
         "class_name": "SelectorPromptTemplate",
         "methods": ["format"],
-        "max_version": "0.10.0",
     },
     {
         "module": "llama_index.prompts",
         "class_name": "ChatPromptTemplate",
         "methods": ["format"],
-        "max_version": "0.10.0",
     },
 ]
 

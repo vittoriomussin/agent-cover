@@ -31,53 +31,50 @@ SUPPORTED_TOOLS: TargetList = [
     },
     
     # --- LLAMA INDEX (Modern v0.10+) ---
+    # Path: llama_index.core...
     {
         "module": "llama_index.core.tools",
         "class_name": "BaseTool",
         "methods": ["__call__", "call", "acall"],
-        "min_version": "0.10.0",
     },
     {
         "module": "llama_index.core.tools",
         "class_name": "FunctionTool",
         "methods": ["__call__", "call"],
-        "min_version": "0.10.0",
+    },
+    {
+        "module": "llama_index.core.tools.function_tool",
+        "class_name": "FunctionTool",
+        "methods": ["__call__", "call"],
+    },
+    {
+        "module": "llama_index.core.tools.types",
+        "class_name": "BaseTool",
+        "methods": ["__call__", "call", "acall"],
     },
 
     # --- LLAMA INDEX (Legacy v0.9.x) ---
-    # 1. Package Level (Exposed)
+    # Path: llama_index.tools... (Senza .core)
+    # Rimosso max_version: se il modulo esiste, lo patchiamo.
     {
         "module": "llama_index.tools",
         "class_name": "BaseTool",
         "methods": ["__call__", "call", "acall"],
-        "max_version": "0.10.0",
     },
     {
         "module": "llama_index.tools",
         "class_name": "FunctionTool",
         "methods": ["__call__", "call"],
-        "max_version": "0.10.0",
     },
-    # 2. Submodule Level (Physical Location)
     {
         "module": "llama_index.tools.function_tool",
         "class_name": "FunctionTool",
         "methods": ["__call__", "call"],
-        "max_version": "0.10.0",
     },
-    # 3. Types Module (CRITICO: Dove BaseTool è realmente definito in legacy)
     {
         "module": "llama_index.tools.types",
         "class_name": "BaseTool",
         "methods": ["__call__", "call", "acall"],
-        "max_version": "0.10.0",
-    },
-    {
-        "module": "llama_index.tools.types",
-        "class_name": "FunctionTool",
-        # A volte FunctionTool è importato anche qui per typing
-        "methods": ["__call__", "call"],
-        "max_version": "0.10.0",
     }
 ]
 
