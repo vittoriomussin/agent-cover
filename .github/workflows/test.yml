@@ -14,6 +14,7 @@ jobs:
     name: Unit Tests (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.9", "3.10", "3.11", "3.12"]
     
@@ -30,7 +31,6 @@ jobs:
           pip install -e ".[dev]"
       
       - name: Run Unit Tests
-        # Nota: Qui generiamo coverage.xml
         run: |
           pytest tests/core tests/static tests/instrumentation tests/scenarios \
             --cov=agent_cover \
@@ -39,12 +39,11 @@ jobs:
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v4
         with:
-          token: ${{ secrets.CODECOV_TOKEN }}
+          token: ${{ secrets.CODECOV_TOKEN }} # <--- TOKEN AGGIUNTO
           file: ./coverage.xml
-          # Flag importante per raggruppare questi test su Codecov
-          flags: unittests 
+          flags: unittests
           name: codecov-unit-${{ matrix.python-version }}
-          fail_ci_if_error: true
+          fail_ci_if_error: false # <--- FALSE per supportare PR da fork senza token
 
   # ------------------------------------------------------------------
   # 2. INTEGRATION TESTS
@@ -57,7 +56,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # --- LANGCHAIN SCENARIOS ---
+          # --- LANGCHAIN ---
           - scenario: "LangChain Legacy"
             python-version: "3.10"
             deps: "langchain==0.1.0 langchain-openai"
@@ -68,36 +67,31 @@ jobs:
             deps: "langchain langchain-openai"
             test-target: "tests/integrations/test_langchain.py"
 
-          # --- LLAMA INDEX SCENARIOS ---
-          - scenario: "LlamaIndex Legacy (v0.9)"
+          # --- LLAMA INDEX ---
+          - scenario: "LlamaIndex Legacy"
             python-version: "3.10"
-            # Versione pre-refactoring (monolitica)
             deps: "llama-index==0.9.48"
             test-target: "tests/integrations/test_llama_index.py"
 
-          - scenario: "LlamaIndex Modern (v0.10+)"
+          - scenario: "LlamaIndex Modern"
             python-version: "3.11"
-            # Versione post-refactoring (namespace core)
             deps: "llama-index-core"
             test-target: "tests/integrations/test_llama_index.py"
 
-          # --- OPENAI SCENARIOS ---
-          - scenario: "OpenAI Legacy (v0.28)"
+          # --- OPENAI ---
+          - scenario: "OpenAI Legacy"
             python-version: "3.9"
-            # Vecchia API module-based
             deps: "openai<1.0.0"
             test-target: "tests/integrations/test_openai_integration.py"
 
-          - scenario: "OpenAI V1 (Client)"
+          - scenario: "OpenAI V1"
             python-version: "3.12"
-            # Nuova API client-based
             deps: "openai>=1.0.0"
             test-target: "tests/integrations/test_openai_integration.py"
 
-          # --- PROMPTFLOW SCENARIOS ---
-          - scenario: "PromptFlow Latest"
+          # --- PROMPTFLOW ---
+          - scenario: "PromptFlow"
             python-version: "3.10"
-            # PromptFlow richiede il pacchetto tools per render_jinja_template standard
             deps: "promptflow promptflow-tools"
             test-target: "tests/integrations/test_promptflow_integration.py"
 
@@ -122,21 +116,17 @@ jobs:
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY || 'sk-mock-key-for-ci' }}
           AGENT_COVER_DEBUG: "1"
-        # MODIFICA QUI: Aggiunto --cov e --cov-report
         run: |
           pytest ${{ matrix.test-target }} -v \
             --cov=agent_cover \
             --cov-report=xml \
-            --cov-append 
+            --cov-append
             
-      # MODIFICA QUI: Aggiunto step di upload
       - name: Upload integration coverage
         uses: codecov/codecov-action@v4
         with:
-          token: ${{ secrets.CODECOV_TOKEN }}
+          token: ${{ secrets.CODECOV_TOKEN }} # <--- TOKEN AGGIUNTO
           file: ./coverage.xml
-          # Flag diverso per separarli visivamente nella UI di Codecov
-          flags: integration 
-          # Nome univoco per l'upload (utile per debug)
+          flags: integration
           name: codecov-integ-${{ matrix.scenario }}
-          fail_ci_if_error: false
+          fail_ci_if_error: false # <--- FALSE per supportare PR da fork senza token

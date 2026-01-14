@@ -4,24 +4,24 @@ Handles robustness between OpenAI v0.x (Module-based) and v1.x (Client-based).
 Uses mocks to avoid real network calls and API keys.
 """
 
-import pytest
 from unittest.mock import MagicMock, patch
-import sys
+
+import pytest
 
 # Import agent-cover components
 from agent_cover.instrumentation import instrument_all
-from agent_cover.registry import get_registry
 from agent_cover.instrumentation.analyzer import OutputAnalyzer
+from agent_cover.registry import get_registry
 
 # --- ROBUST IMPORTS ---
 openai = pytest.importorskip("openai")
-from packaging.version import parse as parse_version
+from packaging.version import parse as parse_version #noqa
 
 OPENAI_VERSION = parse_version(openai.__version__)
 IS_V1 = OPENAI_VERSION >= parse_version("1.0.0")
 
 @pytest.fixture(autouse=True)
-def setup_coverage():
+def setup_coverage(): #noqa: D103
     registry = get_registry()
     registry.clear()
     # Force instrumentation reload for new mocks
@@ -31,7 +31,7 @@ def setup_coverage():
 
 def test_openai_extraction_flow():
     """Verifies that calling OpenAI triggers the Analyzer with the response text."""
-    registry = get_registry()
+    registry = get_registry()  #noqa: F841
     
     # Create a mock analyzer to verify data flow without parsing rules
     mock_analyzer = MagicMock(spec=OutputAnalyzer)
@@ -48,7 +48,6 @@ def test_openai_extraction_flow():
     # But here we just want to know if the text was extracted.
     
     # Hack: Inject a spy analyzer into the active instrumentor
-    from agent_cover.instrumentation.llm_providers import patcher
     # Find the active instrumentor instance isn't easy via API, 
     # so we will check if the registry receives hits if we configure a dummy rule.
     
@@ -59,7 +58,7 @@ def test_openai_extraction_flow():
         _run_legacy_test(mock_analyzer)
 
 def _run_v1_test(mock_analyzer):
-    """Test path for OpenAI v1.x"""
+    """Test path for OpenAI v1.x."""
     client = openai.Client(api_key="sk-fake")
 
     # Mock the response object structure of v1
@@ -79,7 +78,7 @@ def _run_v1_test(mock_analyzer):
     # In v1, it usually boils down to the request method in httpx or similar.
     # The easiest way is to mock the `_post` method of the client or resources.
     
-    with patch("openai.resources.chat.completions.Completions.create", return_value=mock_response) as mock_create:
+    with patch("openai.resources.chat.completions.Completions.create", return_value=mock_response) as mock_create: #noqa: F841
         # Note: If we patch Completions.create, we might be replacing the wrapper itself!
         # This effectively disables our instrumentation for this test.
         # CORRECT APPROACH: We need to mock what the wrapped function *calls*.
@@ -117,6 +116,6 @@ def _run_v1_test(mock_analyzer):
     assert getattr(Completions.create, "_ac_patched", False) is True
 
 def _run_legacy_test(mock_analyzer):
-    """Test path for OpenAI v0.28"""
+    """Test path for OpenAI v0.28."""
     # Verify module function is patched
     assert getattr(openai.ChatCompletion.create, "_ac_patched", False) is True

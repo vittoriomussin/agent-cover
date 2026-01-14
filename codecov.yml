@@ -1,0 +1,27 @@
+codecov:
+  require_ci_to_pass: yes  # Aspetta che GitHub Actions sia verde prima di postare
+  notify:
+    # IMPORTANTE: Se hai 10 job (4 unit + 6 integration), aspetta che arrivino tutti
+    # prima di calcolare la % finale e inviare la notifica.
+    # Se non lo metti, Codecov ti spamma notifiche parziali.
+    after_n_builds: 10 
+    wait_for_ci: yes
+
+coverage:
+  status:
+    project:
+      default:
+        target: auto    # La coverage non deve scendere rispetto al commit precedente
+        threshold: 1%   # Tolleranza dell'1% (utile per non bloccare PR per piccole fluttuazioni)
+    patch:
+      default:
+        target: auto    # Le righe NUOVE modificate nella PR devono essere testate
+
+comment:
+  layout: "reach, diff, flags, files"
+  behavior: default
+  require_changes: no  # Commenta anche se la coverage non cambia (utile per conferma)
+
+flag_management:
+  default_rules:
+    carryforward: true # Se un test viene saltato in un commit, usa il risultato precedente

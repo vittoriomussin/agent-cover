@@ -5,15 +5,15 @@ Verifies the dual-phase instrumentation:
 2. Runtime Interception (Jinja rendering -> Registry execution).
 """
 
-import pytest
 import os
-import sys
+
+import pytest
 
 # --- CHECK AVAILABILITY ONLY ---
 # Usiamo questi import solo per decidere se saltare i test.
 # NON li useremo per l'esecuzione, perché sarebbero riferimenti "stale" (non patchati).
 try:
-    import promptflow
+    import promptflow #noqa
     PF_INSTALLED = True
 except ImportError:
     PF_INSTALLED = False
@@ -22,8 +22,9 @@ from agent_cover.instrumentation import instrument_promptflow
 from agent_cover.instrumentation.promptflow import scan_promptflow_definitions
 from agent_cover.registry import get_registry
 
+
 # Helper per importare dinamicamente la funzione corretta DOPO la strumentazione
-def get_patched_render_function():
+def get_patched_render_function(): #noqa: D103
     # Tenta i vari percorsi di PromptFlow (cambiano spesso tra le versioni)
     try:
         from promptflow.tools.common import render_jinja_template
@@ -35,7 +36,7 @@ def get_patched_render_function():
         except ImportError:
             return None
 
-def get_patched_tool_decorator():
+def get_patched_tool_decorator(): #noqa: D103
     try:
         from promptflow.core import tool
         return tool

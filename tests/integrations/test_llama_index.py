@@ -7,26 +7,26 @@ It validates:
 3. Tool definition and execution tracking.
 """
 
+
 import pytest
-from typing import Any, List, Optional
 
 # --- ROBUST IMPORTS FOR CROSS-VERSION COMPATIBILITY ---
 # 1. Core Import Strategy (LlamaIndex v0.10+ split vs v0.9 monolith)
 try:
     import llama_index.core
-    from llama_index.core.tools import FunctionTool
     from llama_index.core.agent import AgentRunner
-    from llama_index.core.prompts import PromptTemplate
     from llama_index.core.llms import MockLLM
+    from llama_index.core.prompts import PromptTemplate
+    from llama_index.core.tools import FunctionTool
     LI_AVAILABLE = True
 except ImportError:
     try:
         # Legacy LlamaIndex (< 0.10.0)
-        import llama_index
-        from llama_index.tools import FunctionTool
+        import llama_index #noqa
         from llama_index.agent import AgentRunner
-        from llama_index.prompts import PromptTemplate
         from llama_index.llms import MockLLM
+        from llama_index.prompts import PromptTemplate
+        from llama_index.tools import FunctionTool
         LI_AVAILABLE = True
     except ImportError:
         LI_AVAILABLE = False
@@ -34,6 +34,7 @@ except ImportError:
 from agent_cover.context import get_global_context_manager
 from agent_cover.instrumentation import instrument_all
 from agent_cover.registry import get_registry
+
 
 @pytest.fixture(autouse=True)
 def setup_teardown_coverage():
