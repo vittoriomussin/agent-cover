@@ -27,6 +27,7 @@ from agent_cover.registry import (  # Imports for the registry to store coverage
 )
 from agent_cover.utils import (
     get_definition_location,  # Utility function to get definition location
+    _get_nested_attr,  # Helper for robust attribute access
 )
 
 from .targets import (
@@ -74,45 +75,42 @@ class PromptInitStrategy(WrapperStrategy):
         self.registry = registry
         self.stack_walker = stack_walker
 
-    def wrap(self, original_init, cls_name: str) -> Callable:
+    def wrap(self, original_init, cls_name: str, content_attr: Optional[str] = None) -> Callable:
         """Wraps the original __init__ method.
 
         Args:
             original_init: The original __init__ method of the prompt class.
             cls_name: The name of the class.
+            content_attr: The attribute name containing the prompt content (configured in targets).
 
         Returns:
             A callable that will replace the original __init__ method.
         """
         def patched_init(instance, *args, **kwargs):
-            """Patched __init__ method.
-
-            This method first calls the original __init__ method to initialize
-            the prompt instance.
-
-            Then, it calls _register_prompt_instance to register the prompt.
-            """
+            """Patched __init__ method."""
             original_init(instance, *args, **kwargs)
             try:
-                self._register_prompt_instance(instance, cls_name, kwargs)
+                self._register_prompt_instance(instance, cls_name, kwargs, content_attr)
             except Exception:
                 pass
         return patched_init
 
-    def _register_prompt_instance(self, instance, cls_name, kwargs):
+    def _register_prompt_instance(self, instance, cls_name, kwargs, content_attr):
         """Registers a prompt instance with the AgentRegistry.
 
         Args:
             instance: The prompt instance.
             cls_name: The name of the prompt class.
             kwargs: Keyword arguments passed to the __init__ method.
+            content_attr: The attribute to check for content.
         """
         raw_id = get_definition_location(
             registry=self.registry,
             stack_walker=self.stack_walker
         )
 
-        content_str = _get_prompt_content_for_hashing(instance, kwargs)
+        # Uses the configured attribute to find content
+        content_str = _get_prompt_content_for_hashing(instance, kwargs, content_attr)
         preview = _get_preview_from_content(content_str)
 
         canonical_id = self.registry.get_canonical_id(content_str, raw_id)
@@ -162,27 +160,43 @@ class PromptExecutionStrategy(WrapperStrategy):
         return wrapper
 
 # --- HELPER FUNCTIONS ---
-def _get_prompt_content_for_hashing(obj, kwargs):
+def _get_prompt_content_for_hashing(obj, kwargs, attr_name=None):
     """Gets the content of a prompt for hashing.
 
-    This function attempts to extract the prompt content 
-    from the object or keyword arguments.
+    It prioritizes the configured 'attr_name' (from targets.py).
+    If that fails, it falls back to heuristics.
 
     Args:
         obj: The prompt object.
         kwargs: Keyword arguments passed to the prompt.
+        attr_name: Specific attribute to look for (e.g. 'template' or 'messages').
 
     Returns:
         The prompt content as a string.
     """
+    # 1. Try Configured Attribute
+    if attr_name:
+        if attr_name in kwargs:
+            return str(kwargs[attr_name])
+        val = _get_nested_attr(obj, attr_name)
+        if val:
+            return str(val)
+
+    # 2. Heuristic Fallback (Backward Compatibility)
     if "template" in kwargs: 
         return str(kwargs["template"])
     if hasattr(obj, "template"): 
         return str(obj.template)
+    
     if "messages" in kwargs: 
         return str(kwargs["messages"])
     if hasattr(obj, "messages"): 
         return str(obj.messages)
+        
+    # LlamaIndex fallback
+    if hasattr(obj, "message_templates"):
+        return str(obj.message_templates)
+
     return str(kwargs)
 
 def _get_preview_from_content(content):
@@ -238,6 +252,8 @@ def register_existing_prompts(
                 ):
 
                     content = ""
+                    # Note: Static scanning relies on common attribute names as we don't have
+                    # the target config here easily without a class lookup map.
                     if hasattr(val, "template") and isinstance(val.template, str):
                         content = val.template
                     elif hasattr(val, "messages"):
@@ -359,6 +375,9 @@ class PromptInstrumentor(BaseInstrumentor):
             mod_name = target.module
             cls_name = target.class_name
             methods_to_patch = target.methods
+            
+            # Read content attribute from config
+            content_attr = target.params.get("content_attribute")
 
             try:
                 if mod_name not in modules_snapshot:
@@ -376,9 +395,10 @@ class PromptInstrumentor(BaseInstrumentor):
                     cls = self._resolve_target_class(mod, cls_name)
 
                     if cls:
-                        self._patch_prompt_class(cls, methods_to_patch)
+                        # Pass content_attr to the patching method
+                        self._patch_prompt_class(cls, methods_to_patch, content_attr)
                         if DEBUG: 
-                            print(f"[AgentCover] Patched Prompt: {cls_name}")
+                            print(f"[AgentCover] Patched Prompt: {cls_name} (content_attr={content_attr})")
 
             except Exception as e:
                 if DEBUG: 
@@ -386,7 +406,7 @@ class PromptInstrumentor(BaseInstrumentor):
 
         self.is_instrumented = True
 
-    def _patch_prompt_class(self, cls, methods_to_patch: List[str]):
+    def _patch_prompt_class(self, cls, methods_to_patch: List[str], content_attr: str = None):
         """Patches a prompt class.
 
         This method applies the instrumentation strategies to the __init__ and
@@ -395,10 +415,12 @@ class PromptInstrumentor(BaseInstrumentor):
         Args:
             cls: The prompt class.
             methods_to_patch: A list of methods to patch.
+            content_attr: The attribute to read for content hashing.
         """
         if hasattr(cls, "__init__"):
             original_init = cls.__init__
-            wrapper_init = self.init_strategy.wrap(original_init, cls.__name__)
+            # Pass content_attr to the strategy wrapper
+            wrapper_init = self.init_strategy.wrap(original_init, cls.__name__, content_attr)
             self._safe_patch(cls, "__init__", wrapper_init)
 
         for method_name in methods_to_patch:

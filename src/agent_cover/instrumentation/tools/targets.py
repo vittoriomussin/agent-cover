@@ -41,11 +41,13 @@ SUPPORTED_TOOLS: TargetList = [
         "module": "llama_index.core.tools",
         "class_name": "FunctionTool",
         "methods": ["__call__", "call"],
+        "params": {"name_attribute": "metadata.name"},
     },
     {
         "module": "llama_index.core.tools.function_tool",
         "class_name": "FunctionTool",
         "methods": ["__call__", "call"],
+        "params": {"name_attribute": "metadata.name"},
     },
     {
         "module": "llama_index.core.tools.types",
@@ -54,8 +56,7 @@ SUPPORTED_TOOLS: TargetList = [
     },
 
     # --- LLAMA INDEX (Legacy v0.9.x) ---
-    # Path: llama_index.tools... (Senza .core)
-    # Rimosso max_version: se il modulo esiste, lo patchiamo.
+    # Path: llama_index.tools...
     {
         "module": "llama_index.tools",
         "class_name": "BaseTool",
@@ -65,11 +66,13 @@ SUPPORTED_TOOLS: TargetList = [
         "module": "llama_index.tools",
         "class_name": "FunctionTool",
         "methods": ["__call__", "call"],
+        "params": {"name_attribute": "metadata.name"},
     },
     {
         "module": "llama_index.tools.function_tool",
         "class_name": "FunctionTool",
         "methods": ["__call__", "call"],
+        "params": {"name_attribute": "metadata.name"},
     },
     {
         "module": "llama_index.tools.types",

@@ -11,21 +11,25 @@ SUPPORTED_FRAMEWORKS: TargetList = [
         "module": "langchain.prompts",
         "class_name": "PromptTemplate",
         "methods": ["format"],
+        "params": {"content_attribute": "template"}
     },
     {
         "module": "langchain.prompts",
         "class_name": "ChatPromptTemplate",
         "methods": ["format_messages", "format"],
+        "params": {"content_attribute": "messages"}
     },
     {
         "module": "langchain_core.prompts",
         "class_name": "PromptTemplate",
         "methods": ["format"],
+        "params": {"content_attribute": "template"}
     },
     {
         "module": "langchain_core.prompts",
         "class_name": "ChatPromptTemplate",
         "methods": ["format_messages", "format"],
+        "params": {"content_attribute": "messages"}
     },
     
     # --- LLAMA INDEX (Modern v0.10+) ---
@@ -33,16 +37,20 @@ SUPPORTED_FRAMEWORKS: TargetList = [
         "module": "llama_index.core.prompts",
         "class_name": "PromptTemplate",
         "methods": ["format"],
+        "params": {"content_attribute": "template"}
     },
     {
         "module": "llama_index.core.prompts",
         "class_name": "SelectorPromptTemplate",
         "methods": ["format"],
+        # Selector often wraps others, but typically has a template structure
+        "params": {"content_attribute": "template"}
     },
     {
         "module": "llama_index.core.prompts",
         "class_name": "ChatPromptTemplate",
         "methods": ["format"],
+        "params": {"content_attribute": "message_templates"}
     },
 
     # --- LLAMA INDEX (Legacy v0.9.x) ---
@@ -50,16 +58,19 @@ SUPPORTED_FRAMEWORKS: TargetList = [
         "module": "llama_index.prompts",
         "class_name": "PromptTemplate",
         "methods": ["format"],
+        "params": {"content_attribute": "template"}
     },
     {
         "module": "llama_index.prompts",
         "class_name": "SelectorPromptTemplate",
         "methods": ["format"],
+        "params": {"content_attribute": "template"}
     },
     {
         "module": "llama_index.prompts",
         "class_name": "ChatPromptTemplate",
         "methods": ["format"],
+        "params": {"content_attribute": "message_templates"}
     },
 ]
 

@@ -297,3 +297,12 @@ def get_definition_location(
                 return final_key
 
     return "unknown:0"
+
+def _get_nested_attr(obj: Any, path: str) -> Optional[Any]:
+    """Retrieves an attribute using dot notation (e.g. 'metadata.name')."""
+    try:
+        for part in path.split('.'):
+            obj = getattr(obj, part)
+        return obj
+    except AttributeError:
+        return None
