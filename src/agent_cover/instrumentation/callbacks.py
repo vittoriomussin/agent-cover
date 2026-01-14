@@ -34,6 +34,7 @@ from agent_cover.instrumentation.analyzer import (
 )
 from agent_cover.instrumentation.base import (
     BaseInstrumentor,  # Imports the base class for instrumentation
+    PatchManager,
 )
 from agent_cover.registry import (  # Imports AgentRegistry and get_registry for managing registered agents
     AgentRegistry,
@@ -222,15 +223,21 @@ class GlobalCallbackInstrumentor(BaseInstrumentor):
         _patch_manager_init: Internal method to patch the __init__ of a manager class.
     """
 
-    def __init__(self, registry: Optional[AgentRegistry] = None, handler_factory: Optional[Callable] = None):
+    def __init__(
+        self, 
+        registry: Optional[AgentRegistry] = None, 
+        patch_manager: Optional[PatchManager] = None, 
+        handler_factory: Optional[Callable] = None
+    ):
         """Initializes the instrumentor.
 
         Args:
             registry: The registry instance.
+            patch_manager: The patch manager instance to ensure safe patching.
             handler_factory: Optional factory for dependency injection (testing).
                 If None, defaults to creating a real `CoverageCallbackHandler`.
         """
-        super().__init__(registry=registry)  # Initialize the base class with the provided or default registry
+        super().__init__(registry=registry, patch_manager=patch_manager)  # Initialize the base class with the provided or default registry
 
         # If a handler factory is not provided (e.g., in a test with a mock), use the default factory
         if handler_factory:

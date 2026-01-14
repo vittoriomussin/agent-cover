@@ -141,6 +141,7 @@ from .prompts.patcher import PromptInstrumentor, register_existing_prompts
 from .raw_strings.scanner import scan_raw_string_prompts
 from .structures.scanner import InspectionProvider, scan_pydantic_models
 from .tools.patcher import ToolInstrumentor
+import traceback
 
 __all__ = [
     "instrument_all",
@@ -222,6 +223,7 @@ def instrument_all(
     except Exception as e:
         if DEBUG: 
             print(f"[AgentCover] Failed raw strings scan: {e}")
+            traceback.print_exc()
 
     # 2. Callbacks
     try:
@@ -235,8 +237,9 @@ def instrument_all(
         )
         cb_inst.instrument()
         active_instrumentors.append(cb_inst)
-    except Exception: 
-        pass
+    except Exception as e: 
+        print(f"[AgentCover] Failed 2. Callbacks {e}")
+        traceback.print_exc()
 
     # 3. Agents
     try:
@@ -250,8 +253,9 @@ def instrument_all(
         )
         agent_inst.instrument()
         active_instrumentors.append(agent_inst)
-    except Exception: 
-        pass
+    except Exception as e: 
+        print(f"[AgentCover] Failed 3. Agents {e}")
+        traceback.print_exc()
 
     # 4. Prompts
     try:
@@ -266,8 +270,9 @@ def instrument_all(
         )
         p_inst.instrument()
         active_instrumentors.append(p_inst)
-    except Exception: 
-        pass
+    except Exception as e: 
+        print(f"[AgentCover] Failed 4. Prompts {e}")
+        traceback.print_exc()
 
     # 5. Tools
     try:
@@ -281,8 +286,9 @@ def instrument_all(
         )
         t_inst.instrument()
         active_instrumentors.append(t_inst)
-    except Exception: 
-        pass
+    except Exception as e: 
+        print(f"[AgentCover] Failed 5. Tools {e}")
+        traceback.print_exc()
 
     # 6. LLM Providers
     try:
@@ -296,8 +302,9 @@ def instrument_all(
         )
         l_inst.instrument()
         active_instrumentors.append(l_inst)
-    except Exception: 
-        pass
+    except Exception as e: 
+        print(f"[AgentCover] Failed 6. LLM Providers {e}")
+        traceback.print_exc()
 
     # 7. PromptFlow (CRITICAL FIX: DEBUG PRINT)
     try:
@@ -314,7 +321,6 @@ def instrument_all(
     except Exception as e:
         # CRITICAL DEBUG PRINT
         print(f"[AgentCover] CRITICAL: Failed to initialize PromptFlow instrumentor: {e}")
-        import traceback
         traceback.print_exc()
 
     # 8. Structures
@@ -327,7 +333,8 @@ def instrument_all(
         ) 
     except Exception as e:
         if DEBUG: 
-            print(f"[AgentCover] Failed structures: {e}")
+            print(f"[AgentCover] Failed 8. Structures: {e}")
+            traceback.print_exc()
 
     return active_instrumentors
 

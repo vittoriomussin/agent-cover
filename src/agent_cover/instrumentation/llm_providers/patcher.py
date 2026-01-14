@@ -12,7 +12,7 @@ import os
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from agent_cover.instrumentation.analyzer import OutputAnalyzer
-from agent_cover.instrumentation.base import BaseInstrumentor
+from agent_cover.instrumentation.base import BaseInstrumentor, PatchManager
 from agent_cover.registry import AgentRegistry
 
 from .targets import TYPE_CLASS_METHOD, TYPE_FUNCTION, get_provider_targets
@@ -131,6 +131,7 @@ class LLMProviderInstrumentor(BaseInstrumentor):
         self,
         registry: Optional[AgentRegistry] = None,
         analyzer: Optional[OutputAnalyzer] = None,
+        patch_manager: Optional[PatchManager] = None,  # <--- Added PatchManager
         importer_func: Optional[Callable[[str], Any]] = None,
         module_iterator: Optional[Callable[[], Dict[str, Any]]] = None,  # <--- DI
         targets_provider: Optional[Callable[[], List[Tuple]]] = None,
@@ -141,6 +142,7 @@ class LLMProviderInstrumentor(BaseInstrumentor):
         Args:
             registry (Optional[AgentRegistry]): The registry instance.
             analyzer (Optional[OutputAnalyzer]): Custom analyzer instance.
+            patch_manager (Optional[PatchManager]): The patch manager for safe patching.
             importer_func (Optional[Callable]): Custom import function.
             module_iterator (Optional[Callable]): Custom module iterator provider (for dependency injection).
             targets_provider (Optional[Callable]): Custom provider for patch targets.
@@ -148,6 +150,7 @@ class LLMProviderInstrumentor(BaseInstrumentor):
         """
         super().__init__(
             registry=registry,
+            patch_manager=patch_manager,  # <--- Passed to super
             importer_func=importer_func,
             module_iterator=module_iterator,
         )
