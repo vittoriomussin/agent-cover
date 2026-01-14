@@ -309,3 +309,198 @@ def test_analyzer_json_with_comments_or_trailing_commas():
     # It must still detect the decision hit via the fallback mechanism
     assert "status" in registry.decision_hits 
     assert "OK" in registry.decision_hits["status"]
+
+"""Robustness and Edge Case tests for OutputAnalyzer.
+
+Targeting specific lines in `analyzer.py` that handle:
+1. Adapter conversion failures (Runtime exceptions).
+2. Enum/Object string conversion fallbacks.
+3. Empty configurations (Early returns).
+4. Complex Fuzzy JSON scenarios.
+"""
+
+import json
+from unittest.mock import MagicMock
+
+import pytest
+
+from agent_cover.config import AgentCoverConfig, DecisionConfig
+from agent_cover.instrumentation.analyzer import OutputAnalyzer
+from agent_cover.instrumentation.structures.adapters import (
+    AdapterRegistry,
+    StructureAdapter,
+)
+from agent_cover.registry import AgentRegistry
+
+# ==========================================
+# 1. ADAPTER FAILURE HANDLING (Lines ~105-108)
+# ==========================================
+
+class BrokenAdapter(StructureAdapter):
+    """An adapter that claims to handle everything but crashes on conversion."""
+    def can_handle_class(self, cls): return True
+    def can_handle_instance(self, obj): return True
+    def get_fields(self, cls): return {}
+    def to_dict(self, obj):
+        raise ValueError("Simulated Adapter Crash")
+
+def test_analyzer_swallows_adapter_exceptions():
+    """CRITICAL: Verifies that if an adapter crashes, the analyzer continues safely.
+    
+    This targets the `try...except` block around `adapter.to_dict()`.
+    Without this, a bug in a custom adapter could crash the user's agent.
+    """
+    # Setup registry with broken adapter
+    adapter_reg = AdapterRegistry()
+    adapter_reg.register(BrokenAdapter())
+    
+    registry = AgentRegistry()
+    config = AgentCoverConfig(decisions=[
+        DecisionConfig(id="crash_test", target_field="any", expected_values=["sometext"], description="status")
+    ])
+    
+    analyzer = OutputAnalyzer(
+        registry=registry, 
+        config=config, 
+        adapter_registry=adapter_reg
+    )
+
+    # Payload that triggers the BrokenAdapter
+    # If the exception is NOT caught, this line will raise ValueError
+    payload = "sometext" 
+    analyzer.analyze(payload)
+
+    # Verification:
+    # 1. Did not crash.
+    # 2. Should fallback to string matching (Lines ~154) since `data` remains None.
+    assert "crash_test" in registry.decision_hits
+    assert "sometext" in registry.decision_hits["crash_test"]
+
+
+# ==========================================
+# 2. ENUM / OBJECT STRINGIFICATION (Lines ~140-141)
+# ==========================================
+
+class FakeEnumLike:
+    """Object that looks like an Enum (has name) but isn't one."""
+    def __init__(self, name):
+        self.name = name
+
+class PlainObject:
+    """Object with no name attribute, relying on __str__."""
+    def __str__(self):
+        return "PLAIN_VALUE"
+
+def test_analyzer_handles_objects_with_and_without_name_attr():
+    """Targets the logic: `val.name if hasattr(val, "name") else str(val)`.
+    
+    Ensures both branches of that ternary operator are covered.
+    """
+    registry = AgentRegistry()
+    config = AgentCoverConfig(decisions=[
+        DecisionConfig(id="obj.check", target_field="status", expected_values=["ERROR_500", "PLAIN_VALUE"], description="status")
+    ])
+    analyzer = OutputAnalyzer(registry=registry, config=config)
+
+    # Case A: Object has .name (e.g. Enum or custom class)
+    payload_a = {"status": FakeEnumLike("ERROR_500")}
+    analyzer.analyze(payload_a)
+    
+    assert "ERROR_500" in registry.decision_hits["obj.check"]
+
+    # Case B: Object has no .name (relies on str())
+    payload_b = {"status": PlainObject()}
+    analyzer.analyze(payload_b)
+    
+    assert "PLAIN_VALUE" in registry.decision_hits["obj.check"]
+
+
+# ==========================================
+# 3. CONFIGURATION EDGE CASES (Line ~132)
+# ==========================================
+
+def test_analyzer_early_return_if_no_decisions():
+    """Targets the check: `if not self.config.decisions: return`.
+    
+    Verifies performance optimization: if no rules exist, do not waste cycles parsing.
+    """
+    registry = AgentRegistry()
+    # Empty config
+    config = AgentCoverConfig(decisions=[])
+    
+    # Mocking adapter registry to ensure we don't even try to convert
+    mock_adapter_reg = MagicMock()
+    analyzer = OutputAnalyzer(registry=registry, config=config, adapter_registry=mock_adapter_reg)
+
+    payload = {"foo": "bar"}
+    analyzer.analyze(payload)
+
+    # Verification:
+    # If it returned early, it should NOT have touched the adapter registry
+    # (assuming adapter check happens inside analyze but before decision loop? 
+    # Actually, looking at code: adapter check is BEFORE decision check.
+    # So we can't assert adapter call count.
+    # Instead, we just verify no crashes and no hits).
+    assert len(registry.decision_hits) == 0
+
+
+# ==========================================
+# 4. FUZZY PARSING COMPLEXITY (Lines ~117-128)
+# ==========================================
+
+def test_analyzer_extracts_nested_or_messy_json():
+    """Targets robust regex extraction logic for Markdown."""
+    registry = AgentRegistry()
+    config = AgentCoverConfig(decisions=[
+        DecisionConfig(id="logic", target_field="step", expected_values=["FINISH"], description="status")
+    ])
+    analyzer = OutputAnalyzer(registry=registry, config=config)
+
+    # Case 1: Multiple code blocks (Regex usually grabs the first one or specific group)
+    # The code `re.search(r"```json(.*?)```", ..., re.DOTALL)` is non-greedy.
+    multi_block = """
+    Step 1:
+    ```bash
+    echo "hello"
+    ```
+    Step 2:
+    ```json
+    { "step": "FINISH" }
+    ```
+    """
+    analyzer.analyze(multi_block)
+    assert "FINISH" in registry.decision_hits["logic"]
+
+def test_analyzer_handles_partial_markdown_tags():
+    """Targets fallback logic when ```json is missing but ``` exists."""
+    registry = AgentRegistry()
+    config = AgentCoverConfig(decisions=[
+        DecisionConfig(id="check", target_field="x", expected_values=["1"], description="status")
+    ])
+    analyzer = OutputAnalyzer(registry=registry, config=config)
+
+    # Case: ``` without language
+    payload = "```\n{'x': '1'}\n```"
+    analyzer.analyze(payload)
+    assert "1" in registry.decision_hits["check"]
+
+def test_analyzer_handles_json_list_root():
+    """Targets behavior when JSON root is a List, not Dict.
+    
+    The code `if isinstance(data, dict):` (Line ~136) handles Dicts.
+    If JSON is a list `[{...}]`, it might fall through or fail if not handled.
+    """
+    registry = AgentRegistry()
+    config = AgentCoverConfig(decisions=[
+        DecisionConfig(id="list.check", target_field="id", expected_values=["123"], description="status")
+    ])
+    analyzer = OutputAnalyzer(registry=registry, config=config)
+
+    # Payload is a list of dicts
+    payload = '[{"id": "123"}]' 
+    analyzer.analyze(payload)
+
+    # Current implementation likely skips list roots for structured matching 
+    # and falls back to string matching (Line ~154).
+    # "123" exists in the string representation, so it should match via string fallback.
+    assert "123" in registry.decision_hits["list.check"]

@@ -271,3 +271,129 @@ def test_default_registry_singleton():
     assert isinstance(r1, AdapterRegistry)
     # Ensure default adapters are present (Pydantic, Dataclass)
     assert len(r1._adapters) >= 2
+
+
+"""Robustness tests for Adapters.
+
+Targeting specific lines in `src/agent_cover/instrumentation/structures/adapters.py`
+that handle runtime failures, missing libraries, and malformed objects.
+"""
+
+import sys
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from agent_cover.instrumentation.structures.adapters import PydanticAdapter
+
+# ==========================================
+# 1. IMPORT ERROR HANDLING (Lines ~100-110)
+# ==========================================
+
+def test_pydantic_init_import_error():
+    """Targets the `try...except ImportError` block in __init__.
+    
+    Verifies that if `pydantic` cannot be imported (and no module is injected),
+    the adapter initializes safely with `self.BaseModel = None`.
+    """
+    # We simulate that 'pydantic' is missing from sys.modules
+    # AND that the import statement raises ImportError.
+    with patch.dict(sys.modules, {"pydantic": None}):
+        # We need to trick the import mechanism. 
+        # Since 'pydantic' might be cached, patching sys.modules with None is usually enough
+        # to trigger ModuleNotFoundError (subclass of ImportError) on import.
+        try:
+            adapter = PydanticAdapter()
+            assert adapter.BaseModel is None
+            # Verify methods return False/Safe defaults
+            assert adapter.can_handle_class(str) is False
+        except Exception as e:
+            pytest.fail(f"Adapter crashed on ImportError simulation: {e}")
+
+
+# ==========================================
+# 2. TYPE ERROR IN IS_SUBCLASS (Lines ~125)
+# ==========================================
+
+def test_pydantic_can_handle_class_type_error():
+    """Targets the `except TypeError: return False` block in `can_handle_class`.
+    
+    `issubclass(cls, base)` raises TypeError if `base` is not a class.
+    We inject a `BaseModel` that is NOT a class (e.g. an integer) to force this error.
+    """
+    # Setup: Inject a fake module where BaseModel is an Integer (not a class)
+    mock_module = MagicMock()
+    mock_module.BaseModel = 123  # Not a class!
+    
+    adapter = PydanticAdapter(pydantic_module=mock_module)
+    
+    # We pass a valid class (str) so the first check `isinstance(cls, type)` passes.
+    # The second check `issubclass(str, 123)` will raise TypeError.
+    # The adapter must catch this and return False.
+    assert adapter.can_handle_class(str) is False
+
+
+# ==========================================
+# 3. TO_DICT FALLBACK (Lines ~170)
+# ==========================================
+
+def test_pydantic_to_dict_zombie_object():
+    """Targets the final `return {}` fallback in `to_dict`.
+    
+    Scenario: An object passes `can_handle_instance` (isinstance check passes),
+    BUT it somehow lacks both `.model_dump()` (V2) and `.dict()` (V1).
+    This handles weird edge cases or broken mocks.
+    """
+    # 1. Define a Base
+    class FakeBase: pass
+    
+    mock_module = MagicMock()
+    mock_module.BaseModel = FakeBase
+    
+    adapter = PydanticAdapter(pydantic_module=mock_module)
+    
+    # 2. Define a "Zombie" instance
+    # It inherits from FakeBase, so isinstance() is True.
+    # But it has NO methods.
+    class ZombieModel(FakeBase):
+        pass
+        
+    zombie = ZombieModel()
+    
+    # Pre-check: Adapter accepts it
+    assert adapter.can_handle_instance(zombie) is True
+    
+    # Test: to_dict returns empty dict instead of crashing
+    result = adapter.to_dict(zombie)
+    assert result == {}
+
+
+# ==========================================
+# 4. FIELD EXTRACTION FALLBACKS (Lines ~155)
+# ==========================================
+
+def test_pydantic_get_fields_attribute_priority():
+    """Targets the attribute lookup logic in `get_fields`.
+    
+    Ensures that if `annotation` (V2) is missing, it falls back to `type_` (V1).
+    """
+    class FakeBase: pass
+    mock_module = MagicMock()
+    mock_module.BaseModel = FakeBase
+    
+    adapter = PydanticAdapter(pydantic_module=mock_module)
+    
+    # Simulate a V1-style FieldInfo that only has `type_`
+    class MockFieldInfo:
+        def __init__(self, t): self.type_ = t
+        
+    class MockModel(FakeBase):
+        # We manually inject the structure used by the adapter
+        __fields__ = {
+            "my_field": MockFieldInfo(int)
+        }
+        
+    fields = adapter.get_fields(MockModel)
+    
+    assert "my_field" in fields
+    assert fields["my_field"] is int
