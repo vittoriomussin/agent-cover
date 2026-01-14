@@ -115,7 +115,7 @@ jobs:
       - name: Install Integration Dependencies
         run: |
           echo "Installing dependencies for scenario: ${{ matrix.scenario }}"
-          pip install "${{ matrix.deps }}"
+          echo "${{ matrix.deps }}" | xargs pip install
           
           # Debug: Log versions to help troubleshoot failures
           echo "--- Installed Versions ---"
