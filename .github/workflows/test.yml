@@ -40,7 +40,9 @@ jobs:
             tests/static \
             tests/instrumentation \
             tests/scenarios \
-            tests/verification
+            tests/verification \
+            tests/reporting \
+            tests/e2e
           
           python -m coverage xml
 
