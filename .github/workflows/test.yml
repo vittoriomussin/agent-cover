@@ -9,7 +9,6 @@ on:
 jobs:
   # ------------------------------------------------------------------
   # 1. UNIT TESTS
-  # Esegue i test core/static su tutte le versioni Python supportate.
   # ------------------------------------------------------------------
   unit-tests:
     name: Unit Tests (Python ${{ matrix.python-version }})
@@ -31,28 +30,31 @@ jobs:
           pip install -e ".[dev]"
       
       - name: Run Unit Tests
-        # Eseguiamo solo core, static, instrumentations/scenarios.
-        # Escludiamo "integrations" perché richiedono dipendenze esterne specifiche.
+        # Nota: Qui generiamo coverage.xml
         run: |
-          pytest tests/core tests/static tests/instrumentation tests/scenarios --cov=agent_cover --cov-report=xml
+          pytest tests/core tests/static tests/instrumentation tests/scenarios \
+            --cov=agent_cover \
+            --cov-report=xml
       
-      - name: Upload coverage
+      - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v4
         with:
+          token: ${{ secrets.CODECOV_TOKEN }}
           file: ./coverage.xml
-          flags: unittests
-          token: ${{ secrets.CODECOV_TOKEN }} # Opzionale se il repo è pubblico
+          # Flag importante per raggruppare questi test su Codecov
+          flags: unittests 
+          name: codecov-unit-${{ matrix.python-version }}
+          fail_ci_if_error: true
 
   # ------------------------------------------------------------------
   # 2. INTEGRATION TESTS
-  # Matrice complessa per testare la compatibilità con librerie terze
   # ------------------------------------------------------------------
   integration-tests:
     name: Integ - ${{ matrix.scenario }}
     runs-on: ubuntu-latest
-    needs: unit-tests # Esegue solo se gli unit test sono verdi
+    needs: unit-tests
     strategy:
-      fail-fast: false # Se uno scenario fallisce, lascia finire gli altri per debugging
+      fail-fast: false
       matrix:
         include:
           # --- LANGCHAIN SCENARIOS ---
@@ -114,19 +116,27 @@ jobs:
 
       - name: Install Integration Dependencies
         run: |
-          echo "Installing dependencies for scenario: ${{ matrix.scenario }}"
           echo "${{ matrix.deps }}" | xargs pip install
-          
-          # Debug: Log versions to help troubleshoot failures
-          echo "--- Installed Versions ---"
-          pip freeze | grep -E "langchain|llama|openai|promptflow" || true
 
       - name: Run Integration Tests
         env:
-          # Manteniamo la variabile anche se usiamo i mock, 
-          # alcune lib inizializzano client che controllano l'esistenza della chiave.
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY || 'sk-mock-key-for-ci' }}
           AGENT_COVER_DEBUG: "1"
+        # MODIFICA QUI: Aggiunto --cov e --cov-report
         run: |
-          # Esegue solo il file di test specifico per questo scenario
-          pytest ${{ matrix.test-target }} -v
+          pytest ${{ matrix.test-target }} -v \
+            --cov=agent_cover \
+            --cov-report=xml \
+            --cov-append 
+            
+      # MODIFICA QUI: Aggiunto step di upload
+      - name: Upload integration coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          file: ./coverage.xml
+          # Flag diverso per separarli visivamente nella UI di Codecov
+          flags: integration 
+          # Nome univoco per l'upload (utile per debug)
+          name: codecov-integ-${{ matrix.scenario }}
+          fail_ci_if_error: false
