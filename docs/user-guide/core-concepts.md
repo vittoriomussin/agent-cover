@@ -4,7 +4,7 @@ Unlike traditional code coverage (which tracks if lines of Python code were exec
 
 ## 1. Decision Coverage (Business Logic)
 
-This is the verification of your agent's outputs against business rules. 
+This is the verification of your agent's outputs against business rules.
 
 In traditional software, `if/else` blocks are static. in LLM Agents, the "branching" happens inside the LLM's stochastic response. AgentCover treats possible output values as branches that must be tested.
 
@@ -13,13 +13,13 @@ In traditional software, `if/else` blocks are static. in LLM Agents, the "branch
 
 ## 2. Prompt Coverage (Static Assets)
 
-Prompts are the "source code" of an LLM application. 
+Prompts are the "source code" of an LLM application.
 
 * **Static Scan**: The library scans your codebase for:
     * `PromptTemplate` objects (LangChain/LlamaIndex).
     * Raw strings matching patterns (e.g., `PROMPT_SYSTEM = "..."`).
     * Jinja2 templates (PromptFlow).
-* **Runtime Tracking**: When a test runs, we patch the rendering methods. 
+* **Runtime Tracking**: When a test runs, we patch the rendering methods.
 * **Metric**: We report which prompts were actually formatted and sent to an LLM versus which are dead code.
 
 ## 3. Tool Coverage

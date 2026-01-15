@@ -58,43 +58,43 @@ def pytest_addoption(parser):
         "--prompt-cov",
         action="store_true",
         default=False,
-        help="Enable Agent Coverage reporting."
+        help="Enable Agent Coverage reporting.",
     )
     group.addoption(
         "--prompt-cov-json",
         action="store",
         default="agent_coverage.json",
-        help="Path to save the JSON report."
+        help="Path to save the JSON report.",
     )
     group.addoption(
         "--prompt-cov-xml",
         action="store",
         default=None,
-        help="Path to save the Cobertura XML report."
+        help="Path to save the Cobertura XML report.",
     )
     group.addoption(
         "--prompt-cov-html",
         action="store",
         default=None,
-        help="Directory where to save the HTML report."
+        help="Directory where to save the HTML report.",
     )
     group.addoption(
         "--prompt-source-dir",
         action="store",
         default=None,
-        help="Directory to scan for python modules (discovery)."
+        help="Directory to scan for python modules (discovery).",
     )
     group.addoption(
         "--prompt-prefixes",
         action="store",
         default=None,
-        help="Comma-separated list of variable prefixes to treat as prompts (e.g. 'MY_PROMPT_,TEXT_')."
+        help="Comma-separated list of variable prefixes to treat as prompts (e.g. 'MY_PROMPT_,TEXT_').",
     )
     group.addoption(
         "--prompt-suffixes",
         action="store",
         default=None,
-        help="Comma-separated list of variable suffixes (e.g. '_PROMPT,_TEXT')."
+        help="Comma-separated list of variable suffixes (e.g. '_PROMPT,_TEXT').",
     )
 
 
@@ -129,11 +129,11 @@ def pytest_configure(config):
     # Prefixes/Suffixes Configuration (Raw Strings)
     prefixes_str = config.getoption("--prompt-prefixes")
     if prefixes_str:
-        set_custom_prefixes(prefixes_str.split(','))
+        set_custom_prefixes(prefixes_str.split(","))
 
     suffixes_str = config.getoption("--prompt-suffixes")
     if suffixes_str:
-        set_custom_suffixes(suffixes_str.split(','))
+        set_custom_suffixes(suffixes_str.split(","))
 
     # --- 2. Start Manager ---
     cov_manager = AgentCoverage(config=agent_config)
@@ -206,7 +206,7 @@ def pytest_sessionfinish(session, exitstatus):
         config_obj,
         decision_hits,
         json_path,
-        timestamp=common_timestamp
+        timestamp=common_timestamp,
     )
 
     # --- 5. XML Report Generation ---
@@ -218,7 +218,7 @@ def pytest_sessionfinish(session, exitstatus):
             config_obj,
             decision_hits,
             xml_path,
-            timestamp=common_timestamp
+            timestamp=common_timestamp,
         )
         print(f"[AgentCover] XML Report generated: {xml_path}")
 
@@ -231,7 +231,7 @@ def pytest_sessionfinish(session, exitstatus):
             html_dir,
             decision_config=config_obj,
             decision_hits=decision_hits,
-            timestamp=common_timestamp
+            timestamp=common_timestamp,
         )
         print(f"[AgentCover] HTML Report generated: {report_path}/index.html")
 
@@ -250,6 +250,7 @@ def pytest_unconfigure(config):
 
 
 # --- TERMINAL REPORTING ---
+
 
 def pytest_terminal_summary(terminalreporter, exitstatus, config):
     """Outputs a coverage summary to the terminal.
@@ -274,12 +275,14 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
     decision_hits = registry.decision_hits
 
     prompts = {
-        k: v for k, v in definitions.items()
+        k: v
+        for k, v in definitions.items()
         if v.get("kind") == "PROMPT" or v.get("type") == "PROMPT"
     }
 
     tools = {
-        k: v for k, v in definitions.items()
+        k: v
+        for k, v in definitions.items()
         if v.get("kind") == "TOOL" or v.get("type") == "TOOL"
     }
 
@@ -293,11 +296,12 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
             tools,
             executions,
             extra_decisions=agent_config,
-            decision_hits=decision_hits
+            decision_hits=decision_hits,
         )
 
 
 # --- HELPER FUNCTIONS ---
+
 
 def _save_json_report(defs, execs, config, dec_hits, path, timestamp=None):
     """Saves a complete JSON report.
@@ -334,28 +338,32 @@ def _save_json_report(defs, execs, config, dec_hits, path, timestamp=None):
             observed = set(hits)
             missed_values = list(expected - observed)
 
-            decisions_data.append({
-                "id": dec.id,
-                "description": dec.description,
-                "target_field": dec.target_field,
-                "expected_values": dec.expected_values,
-                "observed_values": hits_list,
-                "missed_values": missed_values,
-                "coverage_percent": (len(observed) / len(expected) * 100) if expected else 0
-            })
+            decisions_data.append(
+                {
+                    "id": dec.id,
+                    "description": dec.description,
+                    "target_field": dec.target_field,
+                    "expected_values": dec.expected_values,
+                    "observed_values": hits_list,
+                    "missed_values": missed_values,
+                    "coverage_percent": (len(observed) / len(expected) * 100)
+                    if expected
+                    else 0,
+                }
+            )
 
     report = {
         "timestamp": format_iso_time(timestamp),  # Uses testable helper
         "summary": {
             "prompts_total": len(prompts_data),
-            "prompts_executed": sum(1 for p in prompts_data.values() if p['executed']),
+            "prompts_executed": sum(1 for p in prompts_data.values() if p["executed"]),
             "tools_total": len(tools_data),
-            "tools_executed": sum(1 for t in tools_data.values() if t['executed']),
-            "decisions_defined": len(decisions_data)
+            "tools_executed": sum(1 for t in tools_data.values() if t["executed"]),
+            "decisions_defined": len(decisions_data),
         },
         "prompts": prompts_data,
         "tools": tools_data,
-        "business_decisions": decisions_data
+        "business_decisions": decisions_data,
     }
 
     try:
@@ -365,7 +373,14 @@ def _save_json_report(defs, execs, config, dec_hits, path, timestamp=None):
         print(f"[AgentCover] Error saving JSON: {e}")
 
 
-def _print_coverage_table(terminalreporter, title, definitions, executions, extra_decisions=None, decision_hits=None):
+def _print_coverage_table(
+    terminalreporter,
+    title,
+    definitions,
+    executions,
+    extra_decisions=None,
+    decision_hits=None,
+):
     """Prints a formatted coverage table to the terminal.
 
     Args:
@@ -398,7 +413,7 @@ def _print_coverage_table(terminalreporter, title, definitions, executions, extr
             if not missed:
                 missed_str = ""
 
-            col = {'green': True} if pct == 100 else {'red': True}
+            col = {"green": True} if pct == 100 else {"red": True}
 
             fpath = dec.file_path or ""
             try:
@@ -425,13 +440,14 @@ def _print_coverage_table(terminalreporter, title, definitions, executions, extr
         terminalreporter.write("-" * 125 + "\n")
 
         from collections import defaultdict
+
         files = defaultdict(list)
         for key, meta in definitions.items():
             if key.startswith("RAW:"):
                 clean_key = key[4:]
                 fpath = clean_key.split("::")[0]
             else:
-                fpath = key.split(':')[0]
+                fpath = key.split(":")[0]
             files[fpath].append((key, meta))
 
         sorted_files = sorted(files.keys())
@@ -461,7 +477,7 @@ def _print_coverage_table(terminalreporter, title, definitions, executions, extr
                     line_str = str(meta["line_number"])
                 elif not key.startswith("RAW:"):
                     try:
-                        line_str = key.split(':')[1].split('#')[0]
+                        line_str = key.split(":")[1].split("#")[0]
                     except IndexError:
                         pass
 
@@ -475,25 +491,25 @@ def _print_coverage_table(terminalreporter, title, definitions, executions, extr
                 if len(var_name) > 23:
                     var_name = var_name[:21] + ".."
 
-                raw_preview = (meta.get('preview') or '').replace('\n', ' ')
+                raw_preview = (meta.get("preview") or "").replace("\n", " ")
                 if var_name and raw_preview.startswith(var_name):
-                    parts = raw_preview.split(':', 1)
+                    parts = raw_preview.split(":", 1)
                     if len(parts) > 1:
                         raw_preview = parts[1].strip()
                 if len(raw_preview) > 60:
-                    raw_preview = raw_preview[:60] + '...'
+                    raw_preview = raw_preview[:60] + "..."
 
                 row_str = f"{var_name:<25} {line_str:>8} {raw_preview}"
-                item_color = {'red': True} if is_missed else {'green': True}
+                item_color = {"red": True} if is_missed else {"green": True}
                 preview_rows.append((row_str, item_color))
 
             n_missed = len(missed_pairs)
             pct = ((n_items - n_missed) / n_items) * 100 if n_items > 0 else 0
-            file_color = {'green': True} if n_missed == 0 else {'red': True}
+            file_color = {"green": True} if n_missed == 0 else {"red": True}
 
             terminalreporter.write(
                 f"{rel_path:<42} {n_items:>5} {n_missed:>5} {pct:>6.0f}% {'':<25} {'':>8} ",
-                **file_color
+                **file_color,
             )
             terminalreporter.write("\n")
 
@@ -506,11 +522,13 @@ def _print_coverage_table(terminalreporter, title, definitions, executions, extr
 
         terminalreporter.write("-" * 125 + "\n")
 
-        total_pct = ((total_items - total_missed) / total_items) * 100 if total_items > 0 else 0
-        color_total = {'green': True} if total_pct > 80 else {'red': True}
+        total_pct = (
+            ((total_items - total_missed) / total_items) * 100 if total_items > 0 else 0
+        )
+        color_total = {"green": True} if total_pct > 80 else {"red": True}
 
         terminalreporter.write(
             f"{'TOTAL CODE OBJECTS':<42} {total_items:>5} {total_missed:>5} {total_pct:>6.0f}%\n",
-            **color_total
+            **color_total,
         )
         terminalreporter.write("\n")

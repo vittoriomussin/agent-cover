@@ -18,10 +18,10 @@ It merges the *Static Definitions* (what exists) with the *Runtime Executions* (
 graph LR
     Reg[Registry Data] --> Generator
     Conf[Config Rules] --> Generator
-    
+
     Generator --> HTML[HTML Report]
     Generator --> XML[Cobertura XML]
-    
+
     HTML -.->|Visualizes| Browser
     XML -.->|Integrates| CI_CD[GitLab/Jenkins]
 

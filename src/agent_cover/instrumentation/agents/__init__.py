@@ -20,14 +20,14 @@ ignoring calls made during test setup.
 ```mermaid
 graph TD
     UserCode[User Test] -->|Calls invoke| AgentWrapper
-    
+
     subgraph "Agent Instrumentation"
         AgentWrapper[Wrapper] -->|1. Set Active| Context[AgentContextManager]
         AgentWrapper -->|2. Run Original| RealAgent[Real Agent Code]
         RealAgent -->|Calls Tools/Prompts| OtherInst[Other Instrumentors]
         AgentWrapper -->|3. Reset| Context
     end
-    
+
     OtherInst -.->|Checks Context| Context
 
 ```

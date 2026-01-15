@@ -7,7 +7,6 @@ It validates:
 3. Tool definition and execution tracking.
 """
 
-
 import pytest
 
 # --- ROBUST IMPORTS FOR CROSS-VERSION COMPATIBILITY ---
@@ -18,15 +17,17 @@ try:
     from llama_index.core.llms import MockLLM
     from llama_index.core.prompts import PromptTemplate
     from llama_index.core.tools import FunctionTool
+
     LI_AVAILABLE = True
 except ImportError:
     try:
         # Legacy LlamaIndex (< 0.10.0)
-        import llama_index #noqa
+        import llama_index  # noqa
         from llama_index.agent import AgentRunner
         from llama_index.llms import MockLLM
         from llama_index.prompts import PromptTemplate
         from llama_index.tools import FunctionTool
+
         LI_AVAILABLE = True
     except ImportError:
         LI_AVAILABLE = False
@@ -41,7 +42,7 @@ def setup_teardown_coverage():
     """Reset registry and instrumentation before each test."""
     registry = get_registry()
     registry.clear()
-    
+
     ctx = get_global_context_manager()
     if ctx.is_active():
         ctx._var.set(False)
@@ -50,36 +51,43 @@ def setup_teardown_coverage():
     yield
     registry.clear()
 
+
 @pytest.mark.skipif(not LI_AVAILABLE, reason="LlamaIndex not installed")
 def test_llama_index_prompt_template_tracking():
     """Verifies that PromptTemplate formatting is recorded (Version Agnostic)."""
     registry = get_registry()
-    
+
     # Define a prompt (API is stable across versions)
     template_str = "Hello {name}, welcome to {place}."
     prompt = PromptTemplate(template_str)
-    
+
     # Manually activate context (Prompts record only if context is active)
     ctx = get_global_context_manager()
     token = ctx.set_active(True)
-    
+
     try:
         # Simulate formatting
         output = prompt.format(name="User", place="World")
     finally:
         ctx.reset(token)
-    
+
     # Assertions
     assert "Hello User" in output
-    
+
     # Check if we captured the definition (via static scan or dynamic init)
     # and the execution.
-    has_execution = any("PROMPT" in k and key in registry.executions for key, k in registry.definitions.items())
-    
+    has_execution = any(
+        "PROMPT" in k and key in registry.executions
+        for key, k in registry.definitions.items()
+    )
+
     # Fallback check: strict check on executions list if metadata matching is fuzzy
     if not has_execution:
         # Check raw execution keys
-        assert len(registry.executions) > 0, "No execution recorded for LlamaIndex prompt"
+        assert len(registry.executions) > 0, (
+            "No execution recorded for LlamaIndex prompt"
+        )
+
 
 @pytest.mark.skipif(not LI_AVAILABLE, reason="LlamaIndex not installed")
 def test_llama_index_tool_execution():
@@ -107,31 +115,36 @@ def test_llama_index_tool_execution():
         assert str(res) == "8"
     finally:
         ctx.reset(token)
-        
+
     # Verify execution
     assert any(":TOOL:double_tool" in k for k in registry.executions)
+
 
 @pytest.mark.skipif(not LI_AVAILABLE, reason="LlamaIndex not installed")
 def test_llama_index_agent_runner_patching():
     """Verifies that AgentRunner is patched and activates context automatically."""
     # Setup Mock LLM to avoid API calls
     llm = MockLLM()
-    
+
     # Define a dummy tool
-    def magic_func(text: str) -> str: return "Magic"
+    def magic_func(text: str) -> str:
+        return "Magic"
+
     tool = FunctionTool.from_defaults(fn=magic_func, name="magic_tool")
-    
+
     # Initialize Agent
     # This triggers the instrumentation patch on AgentRunner.__init__ or creation methods
     agent = AgentRunner.from_llm(llm=llm, tools=[tool])
-    
+
     # We verify that the method we targeted in targets.py is actually patched
     # Note: AgentRunner.chat is the usual target
-    
+
     is_patched = False
     if hasattr(agent, "chat") and getattr(agent.chat, "_ac_patched", False):
         is_patched = True
-    elif hasattr(AgentRunner, "chat") and getattr(AgentRunner.chat, "_ac_patched", False):
+    elif hasattr(AgentRunner, "chat") and getattr(
+        AgentRunner.chat, "_ac_patched", False
+    ):
         is_patched = True
-        
+
     assert is_patched, "AgentRunner.chat was not patched by instrumentation"

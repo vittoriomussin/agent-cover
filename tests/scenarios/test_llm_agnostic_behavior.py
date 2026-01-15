@@ -15,14 +15,15 @@ from agent_cover.instrumentation.llm_providers.patcher import LLMProviderInstrum
 # 1. STANDALONE LLM CALL
 # ==========================================
 
+
 def test_llm_recorded_without_agent_context(clean_registry):
     """Scenario: Direct call to an LLM provider (e.g., OpenAI) in a script.
-    
+
     Expected:
         - Context is Inactive.
         - Execution is RECORDED (Difference from Tools).
     """
-    
+
     # 1. Setup Mock Provider
     class MockOpenAI:
         @classmethod
@@ -31,18 +32,20 @@ def test_llm_recorded_without_agent_context(clean_registry):
 
     mock_mod = MagicMock()
     mock_mod.MockOpenAI = MockOpenAI
-    
+
     # 2. Instrument
     inst = LLMProviderInstrumentor(
         registry=clean_registry,
         module_iterator=lambda: {"openai_lib": mock_mod},
-        targets_provider=lambda: [{
-            "module": "openai_lib", 
-            "class_name": "MockOpenAI.create", 
-            "params": {"type": "class_method"}
-        }],
+        targets_provider=lambda: [
+            {
+                "module": "openai_lib",
+                "class_name": "MockOpenAI.create",
+                "params": {"type": "class_method"},
+            }
+        ],
         # Dummy extractor that returns something to trigger analysis
-        extractors=[MagicMock()] 
+        extractors=[MagicMock()],
     )
     inst.instrument()
 
@@ -54,21 +57,21 @@ def test_llm_recorded_without_agent_context(clean_registry):
 
     # 5. Verify Registry
     # We check if the Analyzer was triggered. Since LLMProviderInstrumentor
-    # delegates to the analyzer immediately (it doesn't use the registry.executions 
+    # delegates to the analyzer immediately (it doesn't use the registry.executions
     # set for the call itself, but triggers analysis which *might* hit decision rules).
     #
     # However, to be strict, we verify that the instrumentor logic *ran*.
     # Since we can't easily spy on internal registry hits without config,
     # we verify that the wrapper didn't early-return due to context check.
-    
-    # If the wrapper logic in `patcher.py` for LLMs had a context check, 
-    # it would look like ToolInstrumentor. 
+
+    # If the wrapper logic in `patcher.py` for LLMs had a context check,
+    # it would look like ToolInstrumentor.
     # This test fails if you accidentally copy-pasted the context check to LLMs.
-    
+
     # To make this test robust, let's inject an analyzer that records hits.
     inst.analyzer.analyze = MagicMock()
-    
+
     MockOpenAI.create("hello again")
-    
+
     # If analyze is called, it means we bypassed any context checks.
     inst.analyzer.analyze.assert_called()

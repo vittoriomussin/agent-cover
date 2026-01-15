@@ -20,6 +20,7 @@ logger = logging.getLogger(__name__)
 
 # --- TIME PROVIDER ---
 
+
 def _default_time_provider() -> float:
     """Provides the default time provider, using `time.time()`.
 
@@ -29,6 +30,7 @@ def _default_time_provider() -> float:
         float: The current time as a float.
     """
     return time.time()
+
 
 def get_timestamp(provider: Optional[Callable[[], float]] = None) -> float:
     """Gets a timestamp using the provided provider or the default time provider.
@@ -44,6 +46,7 @@ def get_timestamp(provider: Optional[Callable[[], float]] = None) -> float:
         provider = _default_time_provider
     return provider()
 
+
 def format_iso_time(timestamp: Optional[float] = None) -> str:
     """Formats a timestamp into ISO 8601 format.
 
@@ -57,7 +60,9 @@ def format_iso_time(timestamp: Optional[float] = None) -> str:
     ts = timestamp if timestamp is not None else time.time()
     return datetime.fromtimestamp(ts).isoformat()
 
+
 # --- SAFE WRAPS ---
+
 
 def safe_wraps(original_func: Callable) -> Callable:
     """Robust alternative to functools.wraps.
@@ -75,6 +80,7 @@ def safe_wraps(original_func: Callable) -> Callable:
         Callable: A decorator that, when applied to a wrapper function, sets
         the wrapper's attributes to match the original function's.
     """
+
     def decorator(wrapper: Callable) -> Callable:
         """The decorator function.
 
@@ -85,25 +91,30 @@ def safe_wraps(original_func: Callable) -> Callable:
             Callable: The wrapped function with preserved metadata.
         """
         try:
-            # Apply standard wraps. Note: In Python 3.12+, wraps may suppress 
+            # Apply standard wraps. Note: In Python 3.12+, wraps may suppress
             # AttributeError internally if attributes are missing on original_func.
             wrapper = functools.wraps(original_func)(wrapper)
-            
+
             # Explicitly check if critical attributes are accessible.
             # If original_func raises AttributeError here (e.g., a Broken Mock),
             # we force an exception to trigger the fallback block below.
             _ = original_func.__name__
-            
+
             return wrapper
         except (AttributeError, ValueError):
             # Manual fallback for Mock objects that don't have __name__ etc.
             # We use getattr with default because accessing __name__ directly might raise.
-            wrapper.__name__ = getattr(original_func, "__name__", "mock_wrapper")  # Set name
+            wrapper.__name__ = getattr(
+                original_func, "__name__", "mock_wrapper"
+            )  # Set name
             wrapper.__doc__ = getattr(original_func, "__doc__", "")  # Set docstring
             return wrapper
+
     return decorator
 
+
 # --- STACK INSPECTION & MOCKING ---
+
 
 class FrameInterface:
     """Mock Helper for tests: simulates a stack frame.
@@ -119,7 +130,9 @@ class FrameInterface:
         _back (Optional[Any]): The previous frame (simulating the call stack).
     """
 
-    def __init__(self, filename: str, lineno: int, lasti: int, globals_dict: dict, back=None):
+    def __init__(
+        self, filename: str, lineno: int, lasti: int, globals_dict: dict, back=None
+    ):
         """Initializes a FrameInterface object.
 
         Used for mocking stack frames in tests.
@@ -146,9 +159,11 @@ class FrameInterface:
         Returns:
             object: A mock Code object with a co_filename attribute.
         """
+
         class Code:
             def __init__(self, fname):
                 self.co_filename = fname
+
         return Code(self.filename)
 
     @property
@@ -170,6 +185,7 @@ class FrameInterface:
     def f_back(self):
         """Optional[Any]: The previous stack frame."""
         return self._back
+
 
 def _default_frame_walker(start_frame=None) -> Iterator[Any]:
     """Generator that navigates the real stack.
@@ -193,6 +209,7 @@ def _default_frame_walker(start_frame=None) -> Iterator[Any]:
         yield current
         current = current.f_back
 
+
 def _default_internal_filter(filename: str, lib_path: str) -> bool:
     """Default filter for internal files.
 
@@ -211,18 +228,19 @@ def _default_internal_filter(filename: str, lib_path: str) -> bool:
     lib_path = os.path.normpath(lib_path)
 
     return (
-        lib_path in filename or
-        os.sep + "_pytest" + os.sep in filename or
-        os.sep + "site-packages" + os.sep in filename or
-        filename.startswith("<")
+        lib_path in filename
+        or os.sep + "_pytest" + os.sep in filename
+        or os.sep + "site-packages" + os.sep in filename
+        or filename.startswith("<")
     )
+
 
 def get_definition_location(
     registry: Optional[AgentRegistry] = None,
     start_frame: Optional[Any] = None,
     root_path: Optional[str] = None,
     internal_filter: Optional[Callable[[str, str], bool]] = None,
-    stack_walker: Optional[Callable[[Any], Iterator[Any]]] = None
+    stack_walker: Optional[Callable[[Any], Iterator[Any]]] = None,
 ) -> str:
     """Determines the source file and line number of the caller.
 
@@ -272,9 +290,8 @@ def get_definition_location(
 
         f_globals = getattr(frame, "f_globals", {})
 
-        is_internal = (
-            f_globals.get('__name__') == __name__ or
-            internal_filter(abs_path, lib_path)
+        is_internal = f_globals.get("__name__") == __name__ or internal_filter(
+            abs_path, lib_path
         )
 
         if not is_internal:
@@ -298,10 +315,11 @@ def get_definition_location(
 
     return "unknown:0"
 
+
 def _get_nested_attr(obj: Any, path: str) -> Optional[Any]:
     """Retrieves an attribute using dot notation (e.g. 'metadata.name')."""
     try:
-        for part in path.split('.'):
+        for part in path.split("."):
             obj = getattr(obj, part)
         return obj
     except AttributeError:

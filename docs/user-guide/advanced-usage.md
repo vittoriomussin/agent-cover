@@ -16,7 +16,7 @@ from agent_cover.manager import AgentCoverage
 def main():
     # Initialize coverage
     with AgentCoverage() as coverage:
-        
+
         # ... Run your agent logic or custom test suite here ...
         my_agent.invoke("Hello world")
 
@@ -37,14 +37,14 @@ from agent_cover.sdk import start_coverage
 if __name__ == "__main__":
     # 1. Start coverage (registers atexit hooks for reporting)
     start_coverage(
-        source_dir="src", 
+        source_dir="src",
         report_dir="reports/agent-cover",
         auto_save=True
     )
 
     # 2. Run your code
     run_my_agent_logic()
-    
+
     # When the script ends, reports are generated automatically.
 
 ```

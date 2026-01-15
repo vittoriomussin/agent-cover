@@ -24,10 +24,10 @@ graph TD
     YAML[flow.dag.yaml] -- points to --> File[template.jinja2]
     Scanner -- reads --> YAML
     Scanner -- registers --> RegID[Registry: FILE:template.jinja2]
-    
+
     Runtime -- renders --> String["Hello World"]
     Patcher -- hashes --> Hash[Hash: abc1234]
-    
+
     Hash -.->|Content Match| RegID
 
 ```

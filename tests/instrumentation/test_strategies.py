@@ -4,7 +4,7 @@
 **Target Module:** `agent_cover.instrumentation.strategies`
 
 ## 🎯 Goal
-Verify that the `AgentContextManager` state (active/inactive) is correctly 
+Verify that the `AgentContextManager` state (active/inactive) is correctly
 maintained across different Python execution models: Sync, Async, and Generators.
 
 ## 🧪 What we test
@@ -30,19 +30,21 @@ from agent_cover.instrumentation.strategies import (
 # 1. SYNC & ASYNC FUNCTIONS
 # ==========================================
 
+
 def test_sync_strategy_lifecycle():
     """Verifies context is active only during synchronous execution."""
     ctx = AgentContextManager()
     strategy = SyncContextWrapper()
 
     def worker(instance):
-        return ctx.is_active() # Should be True here
+        return ctx.is_active()  # Should be True here
 
     wrapped = strategy.wrap(worker, ctx)
-    
+
     assert ctx.is_active() is False
     assert wrapped(None) is True
     assert ctx.is_active() is False
+
 
 @pytest.mark.asyncio
 async def test_async_strategy_lifecycle():
@@ -51,14 +53,15 @@ async def test_async_strategy_lifecycle():
     strategy = AsyncContextWrapper()
 
     async def worker(instance):
-        await asyncio.sleep(0.001) # Switch context
+        await asyncio.sleep(0.001)  # Switch context
         return ctx.is_active()
 
     wrapped = strategy.wrap(worker, ctx)
-    
+
     assert ctx.is_active() is False
     assert await wrapped(None) is True
     assert ctx.is_active() is False
+
 
 @pytest.mark.asyncio
 async def test_async_strategy_exception_safety():
@@ -73,12 +76,14 @@ async def test_async_strategy_exception_safety():
 
     with pytest.raises(ValueError):
         await wrapped(None)
-    
+
     assert ctx.is_active() is False
+
 
 # ==========================================
 # 2. SYNC GENERATORS (Streaming)
 # ==========================================
+
 
 def test_sync_generator_lifecycle():
     """Verifies context is active during each yield execution."""
@@ -96,14 +101,15 @@ def test_sync_generator_lifecycle():
 
     # Outside generator: Inactive
     assert ctx.is_active() is False
-    
+
     # Step inside:
-    next(gen) # Assertions inside generator run now
-    
+    next(gen)  # Assertions inside generator run now
+
     # Back outside: Inactive
     assert ctx.is_active() is False
-    
+
     next(gen)
+
 
 def test_sync_generator_break_safety():
     """Verifies cleanup if iteration stops early (garbage collection)."""
@@ -116,15 +122,17 @@ def test_sync_generator_break_safety():
 
     wrapped = strategy.wrap(generator_func, ctx)
     gen = wrapped(None)
-    
-    next(gen) # Consume 1
-    gen.close() # Simulate explicit close or GC
-    
+
+    next(gen)  # Consume 1
+    gen.close()  # Simulate explicit close or GC
+
     assert ctx.is_active() is False
+
 
 # ==========================================
 # 3. ASYNC GENERATORS (Async Streaming)
 # ==========================================
+
 
 @pytest.mark.asyncio
 async def test_async_generator_lifecycle():
@@ -139,13 +147,14 @@ async def test_async_generator_lifecycle():
         assert ctx.is_active() is True
 
     wrapped = strategy.wrap(async_gen, ctx)
-    
+
     async for _ in wrapped(None):
-        # Inside the caller loop, technically the generator is suspended, 
+        # Inside the caller loop, technically the generator is suspended,
         # so context behavior depends on impl. Usually we care about INSIDE the generator.
         pass
-        
+
     assert ctx.is_active() is False
+
 
 @pytest.mark.asyncio
 async def test_async_generator_exception_safety():
@@ -160,9 +169,9 @@ async def test_async_generator_exception_safety():
     wrapped = strategy.wrap(broken_gen, ctx)
     gen = wrapped(None)
 
-    await gen.__anext__() # First ok
+    await gen.__anext__()  # First ok
 
     with pytest.raises(RuntimeError):
         await gen.__anext__()
-        
+
     assert ctx.is_active() is False

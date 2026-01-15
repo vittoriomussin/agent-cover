@@ -17,13 +17,13 @@ It scans imported modules for classes. If it finds a Pydantic model with finite 
 ```mermaid
 graph TD
     Code[User Class] -->|Inspect| Scanner[StructureScanner]
-    
+
     Scanner -->|Found Enum| Rule1[Rule: Expect 'A']
     Scanner -->|Found Enum| Rule2[Rule: Expect 'B']
-    
+
     Rule1 --> Config[AgentCoverConfig]
     Rule2 --> Config
-    
+
     Config -.-> Analyzer[OutputAnalyzer]
 
 ```

@@ -27,15 +27,17 @@ from agent_cover.discovery import (
 # 1. CORE LOGIC (Mocked FS & Imports)
 # ==========================================
 
+
 def test_discovery_happy_path():
     """Verifies that the discovery function finds valid Python files and triggers the importer.
-    
+
     Scenario:
         - Root directory contains a 'src' folder with 'agent.py'.
-    
+
     Expectation:
         - The importer function should be called with the correct dotted module name ('src.agent').
     """
+
     # 1. Mock File System Walker
     # Structure: /app -> src/ -> agent.py, README.md
     def mock_walker(path):
@@ -46,9 +48,7 @@ def test_discovery_happy_path():
 
     # 3. Execution
     discover_repository_modules(
-        root_path="/app",
-        walker_func=mock_walker,
-        importer_func=mock_importer
+        root_path="/app", walker_func=mock_walker, importer_func=mock_importer
     )
 
     # 4. Verification
@@ -60,22 +60,21 @@ def test_discovery_happy_path():
 
 def test_discovery_module_name_resolution():
     """Verifies that nested file paths are correctly converted to dotted module names.
-    
+
     Scenario:
         - File located deep in the tree: /app/context/utils/math.py
-    
+
     Expectation:
         - Module name should be 'context.utils.math'.
     """
+
     def mock_walker(path):
         yield ("/app/context/utils", [], ["math.py"])
 
     mock_importer = MagicMock(return_value=True)
 
     discover_repository_modules(
-        root_path="/app",
-        walker_func=mock_walker,
-        importer_func=mock_importer
+        root_path="/app", walker_func=mock_walker, importer_func=mock_importer
     )
 
     expected_full_path = os.path.join("/app/context/utils", "math.py")
@@ -84,22 +83,21 @@ def test_discovery_module_name_resolution():
 
 def test_discovery_ignores_non_python_and_init():
     """Verifies that __init__.py files and non-Python files are ignored.
-    
+
     Scenario:
         - Directory contains: __init__.py, script.sh, logic.py
-    
+
     Expectation:
         - Only 'logic.py' should trigger an import.
     """
+
     def mock_walker(path):
         yield ("/app", [], ["__init__.py", "script.sh", "logic.py"])
 
     mock_importer = MagicMock(return_value=True)
 
     discover_repository_modules(
-        root_path="/app",
-        walker_func=mock_walker,
-        importer_func=mock_importer
+        root_path="/app", walker_func=mock_walker, importer_func=mock_importer
     )
 
     assert mock_importer.call_count == 1
@@ -110,10 +108,10 @@ def test_discovery_ignores_non_python_and_init():
 
 def test_discovery_prunes_ignored_directories():
     """Verifies that forbidden directories (e.g., .git, venv) are modified in-place to prevent traversal.
-    
+
     Scenario:
         - `os.walk` yields a list of directories including ignored ones.
-    
+
     Expectation:
         - The `dirs` list passed to the walker should be filtered in-place, removing
           entries like '.git', 'venv', 'node_modules'.
@@ -121,14 +119,12 @@ def test_discovery_prunes_ignored_directories():
     # Simulate os.walk yielding (root, dirs, files)
     # We use a real list because discover_repository_modules modifies it in-place
     dirs_list = [".git", "src", "venv", "__pycache__", "node_modules", "site-packages"]
-    
+
     def mock_walker(path):
         yield ("/app", dirs_list, [])
 
     discover_repository_modules(
-        root_path="/app",
-        walker_func=mock_walker,
-        importer_func=MagicMock()
+        root_path="/app", walker_func=mock_walker, importer_func=MagicMock()
     )
 
     # Verification: Only allowed directories should remain
@@ -141,14 +137,15 @@ def test_discovery_prunes_ignored_directories():
 
 def test_discovery_skips_already_loaded_modules():
     """Verifies that modules present in `sys.modules` are skipped to prevent re-importing.
-    
+
     Scenario:
         - 'main' module is already loaded in sys.modules.
         - Walker finds 'main.py'.
-    
+
     Expectation:
         - The importer function should NOT be called.
     """
+
     def mock_walker(path):
         yield ("/app", [], ["main.py"])
 
@@ -157,9 +154,7 @@ def test_discovery_skips_already_loaded_modules():
     # Patch sys.modules to simulate that 'main' is already loaded
     with patch.dict(sys.modules, {"main": "<module_obj>"}):
         discover_repository_modules(
-            root_path="/app",
-            walker_func=mock_walker,
-            importer_func=mock_importer
+            root_path="/app", walker_func=mock_walker, importer_func=mock_importer
         )
 
     mock_importer.assert_not_called()
@@ -167,25 +162,26 @@ def test_discovery_skips_already_loaded_modules():
 
 def test_discovery_resilience_to_import_errors():
     """Verifies robustness against broken user code.
-    
+
     Scenario:
         - First file ('broken.py') raises an ImportError/SyntaxError.
         - Second file ('valid.py') is correct.
-    
+
     Expectation:
         - The process should catch the exception for the first file and proceed to the second.
         - It should not crash the test suite.
     """
+
     def mock_walker(path):
         yield ("/app", [], ["broken.py", "valid.py"])
 
     # Side effect: First call raises Error, second call returns True
-    mock_importer = MagicMock(side_effect=[ImportError("Syntax error in user code"), True])
+    mock_importer = MagicMock(
+        side_effect=[ImportError("Syntax error in user code"), True]
+    )
 
     discover_repository_modules(
-        root_path="/app",
-        walker_func=mock_walker,
-        importer_func=mock_importer
+        root_path="/app", walker_func=mock_walker, importer_func=mock_importer
     )
 
     # Ensure both attempts were made
@@ -198,12 +194,13 @@ def test_discovery_resilience_to_import_errors():
 # 2. IO WRAPPERS (Real FS Interaction)
 # ==========================================
 
+
 def test_default_file_walker_real_fs(tmp_path):
     """Integration test for `_default_walker`.
-    
+
     Scenario:
         - Create a temporary directory structure using `tmp_path`.
-    
+
     Expectation:
         - The default walker (wrapping os.walk) should correctly find the files on disk.
     """
@@ -223,17 +220,17 @@ def test_default_file_walker_real_fs(tmp_path):
         # Note: root is an absolute path, so we check if "subdir" is part of it
         if "subdir" in str(root) and "hello.py" in files:
             found = True
-    
+
     assert found is True, "The default walker failed to find the created file on disk."
 
 
 def test_default_importer_real_loading(tmp_path):
     """Integration test for `_default_importer`.
-    
+
     Scenario:
         - Create a valid Python module on disk.
         - Attempt to import it using `_default_importer`.
-    
+
     Expectation:
         - The module should be successfully imported.
         - The module should be available in `sys.modules`.
@@ -248,11 +245,11 @@ def test_default_importer_real_loading(tmp_path):
     try:
         # We need to pass the absolute path as string
         result = _default_importer(mod_name, str(file_path))
-        
+
         # 3. Verification
         assert result is True
         assert mod_name in sys.modules
-        
+
         module = sys.modules[mod_name]
         assert hasattr(module, "MY_VAR")
         assert module.MY_VAR == 42
@@ -265,7 +262,7 @@ def test_default_importer_real_loading(tmp_path):
 
 def test_default_importer_handles_bad_path():
     """Verifies that `_default_importer` handles non-existent paths gracefully.
-    
+
     Expectation:
         - It should return False.
         - It should not raise an exception.

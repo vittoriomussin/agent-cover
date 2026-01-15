@@ -11,16 +11,19 @@ from agent_cover.instrumentation.tools.patcher import ToolInstrumentor
 # 1. SCOPE VALIDATION
 # ==========================================
 
+
 def test_tool_recorded_only_inside_agent(clean_registry):
     """Verifies the complete flow: Agent -> activates context -> Tool -> records execution.
-    
+
     Also verifies that calling a tool directly (outside agent) does NOT record execution.
     """
-    
+
     # 1. Define Fake Classes (Simulating LangChain)
     class FakeTool:
         name = "search"
-        def run(self, q): return "result"
+
+        def run(self, q):
+            return "result"
 
     class FakeAgent:
         def invoke(self, q):
@@ -32,20 +35,28 @@ def test_tool_recorded_only_inside_agent(clean_registry):
     mock_modules = {
         "fake_lib": type("mod", (), {"FakeAgent": FakeAgent, "FakeTool": FakeTool})
     }
-    
+
     # 3. Agent Instrumentation
     agent_inst = AgentInstrumentor(
         registry=clean_registry,
         module_iterator=lambda: mock_modules,
-        targets_provider=lambda: [{"module": "fake_lib", "class_name": "FakeAgent", "methods": {"invoke": "sync"}}]
+        targets_provider=lambda: [
+            {
+                "module": "fake_lib",
+                "class_name": "FakeAgent",
+                "methods": {"invoke": "sync"},
+            }
+        ],
     )
-    
+
     # 4. Tool Instrumentation
     tool_inst = ToolInstrumentor(
         registry=clean_registry,
-        context_manager=get_global_context_manager(), # Important: share singleton
+        context_manager=get_global_context_manager(),  # Important: share singleton
         module_iterator=lambda: mock_modules,
-        targets_provider=lambda: [{"module": "fake_lib", "class_name": "FakeTool", "methods": ["run"]}]
+        targets_provider=lambda: [
+            {"module": "fake_lib", "class_name": "FakeTool", "methods": ["run"]}
+        ],
     )
 
     agent_inst.instrument()

@@ -16,25 +16,24 @@ SUPPORTED_TARGETS: TargetList = [
     {
         "module": "promptflow.tools.common",
         "class_name": "render_jinja_template",
-        "params": {"type": "render"}
+        "params": {"type": "render"},
     },
     {
         "module": "promptflow.core.tools.common",
         "class_name": "render_jinja_template",
-        "params": {"type": "render"}
+        "params": {"type": "render"},
     },
-
     # --- PromptFlow Tools Decorator ---
     {
         "module": "promptflow.core",
         "class_name": "tool",
-        "params": {"type": "decorator"}
+        "params": {"type": "decorator"},
     },
     {
         "module": "promptflow.tools.tool",
         "class_name": "tool",
-        "params": {"type": "decorator"}
-    }
+        "params": {"type": "decorator"},
+    },
 ]
 
 

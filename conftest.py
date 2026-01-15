@@ -19,52 +19,62 @@ from agent_cover.registry import AgentRegistry, _global_registry
 
 pytest_plugins = ["pytester"]  # Enables the 'pytester' fixture
 
+
 @pytest.fixture
 def clean_registry():
     """Provides a fresh registry for each test and cleans up the global one."""
     # 1. Create fresh instance
     registry = AgentRegistry()
-    
+
     # 2. Reset the global singleton (crucial for tests that rely on import side-effects)
     _global_registry.clear()
-    
+
     yield registry
-    
+
     # 3. Cleanup
     registry.clear()
     _global_registry.clear()
+
 
 @pytest.fixture
 def mocker(pytestconfig):
     """Backwards compatibility for pytest-mock if not automatically loaded."""
     from unittest.mock import patch
+
     return patch
+
 
 @pytest.fixture
 def mock_module_iterator():
     """Helper to inject fake modules into instrumentors."""
+
     def _create(modules_dict):
         return lambda: modules_dict
+
     return _create
 
 
-
-def get_installed_version(package_name): #noqa: D103
+def get_installed_version(package_name):  # noqa: D103
     try:
         return parse_version(version(package_name))
     except PackageNotFoundError:
         return None
 
+
 # --- Marker Custom per le versioni ---
 # Esempio: @pytest.mark.min_version("langchain", "0.1.0")
 
-def pytest_configure(config): #noqa: D103
+
+def pytest_configure(config):  # noqa: D103
     config.addinivalue_line(
-        "markers", "min_version(package, version): skip test if package version is lower"
+        "markers",
+        "min_version(package, version): skip test if package version is lower",
     )
     config.addinivalue_line(
-        "markers", "max_version(package, version): skip test if package version is higher"
+        "markers",
+        "max_version(package, version): skip test if package version is higher",
     )
+
 
 @pytest.fixture(autouse=True)
 def check_version_constraints(request):

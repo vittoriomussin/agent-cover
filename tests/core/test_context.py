@@ -30,6 +30,7 @@ from agent_cover.context import (
 # 1. SYNCHRONOUS LIFECYCLE TESTS
 # ==========================================
 
+
 def test_context_lifecycle_sync():
     """Verifies the basic synchronous lifecycle: Default -> Active -> Reset -> Default.
 
@@ -106,6 +107,7 @@ def test_double_reset_error_handling():
 # ==========================================
 # 2. ASYNCHRONOUS ISOLATION TESTS
 # ==========================================
+
 
 @pytest.mark.asyncio
 async def test_context_async_isolation():
@@ -185,6 +187,7 @@ async def test_context_inheritance_and_divergence():
 # 3. GLOBAL SINGLETON & HELPERS TESTS
 # ==========================================
 
+
 def test_get_global_singleton():
     """Verifies that the accessor returns the specific singleton instance."""
     mgr = get_global_context_manager()
@@ -201,8 +204,8 @@ def test_global_helper_functions():
     # (Since it's global, previous tests might have affected it if they leaked)
     if _global_context_manager.is_active():
         # Force reset if dirty (though logical tests should handle cleanup)
-        pass 
-        
+        pass
+
     current_token = _global_context_manager.set_active(False)
     _global_context_manager.reset(current_token)
 
@@ -225,6 +228,7 @@ def test_global_helper_functions():
 # ==========================================
 # 4. THREADING & GENERATOR EDGE CASES
 # ==========================================
+
 
 def test_context_threading_isolation():
     """Verifies isolation between OS Threads.
@@ -296,6 +300,7 @@ def test_context_persistence_in_generators():
 # ==========================================
 # 5. EXECUTOR & ADVANCED ISOLATION
 # ==========================================
+
 
 @pytest.mark.asyncio
 async def test_asyncio_run_in_executor_propagation():

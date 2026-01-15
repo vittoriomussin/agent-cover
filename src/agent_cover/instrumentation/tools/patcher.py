@@ -66,7 +66,9 @@ class ToolInstrumentor(BaseInstrumentor):
             targets_provider: A callable returning specific tool classes to target.
             stack_walker: A callable to walk the stack for location resolution.
         """
-        super().__init__(registry, context_manager, patch_manager, module_iterator, importer_func)
+        super().__init__(
+            registry, context_manager, patch_manager, module_iterator, importer_func
+        )
         self.targets_provider = targets_provider or _default_targets_provider
         self.stack_walker = stack_walker
 
@@ -91,7 +93,7 @@ class ToolInstrumentor(BaseInstrumentor):
             mod_name = target.module
             cls_name = target.class_name
             methods_to_patch = target.methods
-            
+
             # Read the "name_attribute" configuration from the params (default: "name")
             name_attr = target.params.get("name_attribute", "name")
 
@@ -114,7 +116,9 @@ class ToolInstrumentor(BaseInstrumentor):
                         # Pass the configured attribute to the patch method
                         self._patch_tool_class(cls, methods_to_patch, name_attr)
                         if DEBUG:
-                            print(f"[AgentCover] Patched Tool: {cls_name} (name_attr={name_attr})")
+                            print(
+                                f"[AgentCover] Patched Tool: {cls_name} (name_attr={name_attr})"
+                            )
 
             except Exception as e:
                 if DEBUG:
@@ -123,7 +127,9 @@ class ToolInstrumentor(BaseInstrumentor):
         self.register_existing_tools()
         self.is_instrumented = True
 
-    def _patch_tool_class(self, cls: Any, methods_to_patch: List[str], name_attr: str = "name") -> None:
+    def _patch_tool_class(
+        self, cls: Any, methods_to_patch: List[str], name_attr: str = "name"
+    ) -> None:
         """Patches a specific tool class.
 
         Wraps the `__init__` method to register the tool definition upon instantiation
@@ -144,17 +150,16 @@ class ToolInstrumentor(BaseInstrumentor):
             try:
                 # Use the helper to retrieve the name based on the configuration
                 tool_name = _get_nested_attr(instance, name_attr)
-                
+
                 if tool_name:
                     # Passing the injected stack_walker
                     raw_loc = get_definition_location(
-                        registry=self.registry,
-                        stack_walker=self.stack_walker
+                        registry=self.registry, stack_walker=self.stack_walker
                     )
-                    file_path = raw_loc.split(':')[0]
+                    file_path = raw_loc.split(":")[0]
                     line_num = 0
                     try:
-                        line_num = int(raw_loc.split(':')[1])
+                        line_num = int(raw_loc.split(":")[1])
                     except Exception:
                         pass
 
@@ -168,8 +173,8 @@ class ToolInstrumentor(BaseInstrumentor):
                             "class": cls.__name__,
                             "tool_name": tool_name,
                             "preview": f"Tool: {tool_name}",
-                            "line_number": line_num
-                        }
+                            "line_number": line_num,
+                        },
                     )
             except Exception as e:
                 if DEBUG:
@@ -194,11 +199,13 @@ class ToolInstrumentor(BaseInstrumentor):
         is_async = inspect.iscoroutinefunction(original_method)
 
         if is_async:
+
             @functools.wraps(original_method)
             async def wrapper(instance, *args, **kwargs):
                 self._record_tool_usage(instance)
                 return await original_method(instance, *args, **kwargs)
         else:
+
             @functools.wraps(original_method)
             def wrapper(instance, *args, **kwargs):
                 self._record_tool_usage(instance)
@@ -232,13 +239,13 @@ class ToolInstrumentor(BaseInstrumentor):
         """
         if hasattr(tool_instance, "_ac_tool_id"):
             return tool_instance._ac_tool_id
-        
+
         # Retrieves the configuration injected into the class during patching.
         # If it doesn't exist (e.g., uninstrumented tool or existing_tool), fallback to "name".
         name_attr = getattr(tool_instance, "_ac_name_attr", "name")
-        
+
         tool_name = _get_nested_attr(tool_instance, name_attr)
-        
+
         if not tool_name:
             return None
         return f"TOOL:{tool_name}"
@@ -264,15 +271,19 @@ class ToolInstrumentor(BaseInstrumentor):
                     continue
 
                 # Basic heuristic: must have invoke/_run
-                if hasattr(val, "invoke") or hasattr(val, "_run") or hasattr(val, "call"):
+                if (
+                    hasattr(val, "invoke")
+                    or hasattr(val, "_run")
+                    or hasattr(val, "call")
+                ):
                     try:
                         if hasattr(val, "_ac_tool_id"):
                             continue
-                        
+
                         # Get the path to the name attribute (if the class has been patched, it will have it)
                         name_attr = getattr(val, "_ac_name_attr", "name")
                         tool_name = _get_nested_attr(val, name_attr)
-                        
+
                         if not tool_name:
                             continue
 
@@ -291,8 +302,8 @@ class ToolInstrumentor(BaseInstrumentor):
                                     "class": val.__class__.__name__,
                                     "tool_name": tool_name,
                                     "preview": f"Tool: {tool_name}",
-                                    "line_number": 0
-                                }
+                                    "line_number": 0,
+                                },
                             )
                     except Exception:
                         pass

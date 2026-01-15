@@ -7,7 +7,6 @@ Both tools must be recorded because the execution scope remains active
 down the call stack.
 """
 
-
 from agent_cover.instrumentation.agents.patcher import AgentInstrumentor
 from agent_cover.instrumentation.tools.patcher import ToolInstrumentor
 
@@ -15,23 +14,27 @@ from agent_cover.instrumentation.tools.patcher import ToolInstrumentor
 # 1. TOOL CHAIN SCENARIO
 # ==========================================
 
+
 def test_composite_tool_propagates_context(clean_registry):
     """Scenario: An Agent calls a 'MetaTool', which internally calls a 'SubTool'.
-    
+
     Expected:
         - Context active in Agent.
         - Context active in MetaTool.
         - Context active in SubTool.
         - Both tools recorded in registry.
     """
-    
+
     # 1. Setup Classes
     class SubTool:
         name = "sub_tool"
-        def run(self, q): return "sub_result"
+
+        def run(self, q):
+            return "sub_result"
 
     class MetaTool:
         name = "meta_tool"
+
         def run(self, q):
             # Internal call to another tool
             sub = SubTool()
@@ -43,16 +46,18 @@ def test_composite_tool_propagates_context(clean_registry):
 
     # 2. Mock Modules
     mock_modules = {
-        "lib": type("mod", (), {
-            "Agent": Agent, "MetaTool": MetaTool, "SubTool": SubTool
-        })
+        "lib": type(
+            "mod", (), {"Agent": Agent, "MetaTool": MetaTool, "SubTool": SubTool}
+        )
     }
 
     # 3. Instrument
     AgentInstrumentor(
         registry=clean_registry,
         module_iterator=lambda: mock_modules,
-        targets_provider=lambda: [{"module": "lib", "class_name": "Agent", "methods": {"invoke": "sync"}}]
+        targets_provider=lambda: [
+            {"module": "lib", "class_name": "Agent", "methods": {"invoke": "sync"}}
+        ],
     ).instrument()
 
     ToolInstrumentor(
@@ -60,14 +65,14 @@ def test_composite_tool_propagates_context(clean_registry):
         module_iterator=lambda: mock_modules,
         targets_provider=lambda: [
             {"module": "lib", "class_name": "MetaTool", "methods": ["run"]},
-            {"module": "lib", "class_name": "SubTool", "methods": ["run"]}
-        ]
+            {"module": "lib", "class_name": "SubTool", "methods": ["run"]},
+        ],
     ).instrument()
 
     # 4. Execute
     agent = Agent()
     meta = MetaTool()
-    
+
     # Run the chain
     result = agent.invoke(meta)
 

@@ -48,7 +48,7 @@ class OutputAnalyzer:
         self,
         registry: Optional[AgentRegistry] = None,
         config: Optional[AgentCoverConfig] = None,
-        adapter_registry: Optional[AdapterRegistry] = None
+        adapter_registry: Optional[AdapterRegistry] = None,
     ):
         """Initializes the OutputAnalyzer.
 

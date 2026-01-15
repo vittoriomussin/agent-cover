@@ -89,11 +89,13 @@ class AgentContextManager:
         """
         return self._var.get()
 
+
 # --- Global Instance & Backward Compatibility ---
 
 # Maintains a default singleton instance for backwards compatibility,
 # for users who use the library without explicitly using a Manager.
 _global_context_manager = AgentContextManager()
+
 
 def set_agent_context(active: bool) -> contextvars.Token:
     """Sets the global agent context to active or inactive.
@@ -109,6 +111,7 @@ def set_agent_context(active: bool) -> contextvars.Token:
     """
     return _global_context_manager.set_active(active)
 
+
 def reset_agent_context(token: contextvars.Token):
     """Resets the global agent context to its previous state.
 
@@ -120,6 +123,7 @@ def reset_agent_context(token: contextvars.Token):
     """
     _global_context_manager.reset(token)
 
+
 def is_in_agent_context() -> bool:
     """Checks if the global agent context is currently active.
 
@@ -130,6 +134,7 @@ def is_in_agent_context() -> bool:
         True if the agent context is active, False otherwise.
     """
     return _global_context_manager.is_active()
+
 
 def get_global_context_manager() -> AgentContextManager:
     """Retrieves the global AgentContextManager instance.

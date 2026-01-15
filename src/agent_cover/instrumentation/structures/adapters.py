@@ -1,12 +1,10 @@
 """Module for converting data structures to dictionaries.
 
-This module provides adapters for converting different data structures 
+This module provides adapters for converting different data structures
 (e.g., Pydantic models, dataclasses) into dictionaries. These adapters
 enable AgentCover to process data from various sources in a unified
 manner.
 """
-
-
 
 import typing
 from abc import ABC, abstractmethod
@@ -34,6 +32,7 @@ class StructureAdapter(ABC):
         to_dict(obj: any) -> dict:
             Abstract method to convert an object to a dictionary.
     """
+
     @abstractmethod
     def can_handle_class(self, cls: type) -> bool:
         """Checks if this adapter can handle the given class.
@@ -82,6 +81,7 @@ class StructureAdapter(ABC):
         """
         pass
 
+
 # --- IMPLEMENTAZIONI ---
 class PydanticAdapter(StructureAdapter):
     """Adapter for Pydantic models.
@@ -103,6 +103,7 @@ class PydanticAdapter(StructureAdapter):
         to_dict(obj: any) -> dict:
             Converts a Pydantic model instance to a dictionary.
     """
+
     def __init__(self, pydantic_module: typing.Any = None):
         """Initializes a PydanticAdapter instance.
 
@@ -111,7 +112,7 @@ class PydanticAdapter(StructureAdapter):
                 If None, attempts to import it. If passed (e.g., Mock), uses that.
         """
         self.BaseModel = None
-        
+
         if pydantic_module:
             # Caso Test: Usiamo il modulo mockato iniettato
             self.BaseModel = getattr(pydantic_module, "BaseModel", None)
@@ -119,6 +120,7 @@ class PydanticAdapter(StructureAdapter):
             # Caso Runtime: Proviamo l'import reale
             try:
                 import pydantic
+
                 self.BaseModel = pydantic.BaseModel
             except ImportError:
                 pass
@@ -132,12 +134,16 @@ class PydanticAdapter(StructureAdapter):
         Returns:
             True if the class is a Pydantic model, False otherwise.
         """
-        if self.BaseModel is None: 
+        if self.BaseModel is None:
             return False
         # Verifica robusta per evitare falsi positivi con mock
         try:
-            return isinstance(cls, type) and issubclass(cls, self.BaseModel) and cls is not self.BaseModel
-        except TypeError: 
+            return (
+                isinstance(cls, type)
+                and issubclass(cls, self.BaseModel)
+                and cls is not self.BaseModel
+            )
+        except TypeError:
             return False
 
     def can_handle_instance(self, obj: any) -> bool:
@@ -149,7 +155,7 @@ class PydanticAdapter(StructureAdapter):
         Returns:
             True if the object is a Pydantic model instance, False otherwise.
         """
-        if self.BaseModel is None: 
+        if self.BaseModel is None:
             return False
         return isinstance(obj, self.BaseModel)
 
@@ -163,10 +169,10 @@ class PydanticAdapter(StructureAdapter):
             A dictionary of field names and types.
         """
         # Supporto duale V1 / V2
-        fields_info = getattr(cls, "model_fields", None) # Pydantic V2
+        fields_info = getattr(cls, "model_fields", None)  # Pydantic V2
         if fields_info is None:
-            fields_info = getattr(cls, "__fields__", {}) # Pydantic V1
-        
+            fields_info = getattr(cls, "__fields__", {})  # Pydantic V1
+
         extracted = {}
         for name, info in fields_info.items():
             # In V1 info.type_, in V2 info.annotation
@@ -183,11 +189,12 @@ class PydanticAdapter(StructureAdapter):
             A dictionary representation of the Pydantic model.
         """
         # Supporto duale V1 / V2 per il dump
-        if hasattr(obj, "model_dump"): 
-            return obj.model_dump() # V2
+        if hasattr(obj, "model_dump"):
+            return obj.model_dump()  # V2
         if hasattr(obj, "dict"):
-            return obj.dict() # V1
+            return obj.dict()  # V1
         return {}
+
 
 class DataclassAdapter(StructureAdapter):
     """Adapter for dataclasses.
@@ -209,6 +216,7 @@ class DataclassAdapter(StructureAdapter):
         to_dict(obj: any) -> dict:
             Converts a dataclass instance to a dictionary.
     """
+
     def can_handle_class(self, cls: type) -> bool:
         """Checks if the given class is a dataclass.
 
@@ -253,7 +261,9 @@ class DataclassAdapter(StructureAdapter):
         """
         return asdict(obj)
 
+
 # --- REGISTRY DI CLASSE ---
+
 
 class AdapterRegistry:
     """Registry for managing structure adapters.
@@ -274,11 +284,12 @@ class AdapterRegistry:
         get_adapter_for_instance(obj: any) -> typing.Optional[StructureAdapter]:
             Retrieves the adapter for a given instance.
     """
+
     def __init__(self):
         """Initializes a new AdapterRegistry instance."""
         self._adapters: list[StructureAdapter] = [
-            PydanticAdapter(), # Default runtime behavior
-            DataclassAdapter()
+            PydanticAdapter(),  # Default runtime behavior
+            DataclassAdapter(),
         ]
 
     def register(self, adapter: StructureAdapter):
@@ -288,7 +299,7 @@ class AdapterRegistry:
             adapter: The StructureAdapter instance to register.
         """
         self._adapters.insert(0, adapter)
-        
+
     def clear(self):
         """Clears all registered adapters."""
         self._adapters = []
@@ -321,8 +332,10 @@ class AdapterRegistry:
                 return adapter
         return None
 
+
 # Singleton di default
 _default_adapter_registry = AdapterRegistry()
+
 
 def get_default_adapter_registry():
     """Retrieves the default AdapterRegistry instance.

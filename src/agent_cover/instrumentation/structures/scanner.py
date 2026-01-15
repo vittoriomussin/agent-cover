@@ -3,8 +3,6 @@
 It uses an abstraction layer for the `inspect` module to improve testability and isolate the scanning process from the actual filesystem and inspection calls.
 """
 
-
-
 import inspect
 import os
 import sys
@@ -21,6 +19,7 @@ DEBUG = os.getenv("AGENT_COVER_DEBUG", "0") == "1"
 
 # --- ABSTRACTION LAYER FOR INSPECT ---
 
+
 class InspectionProvider:
     """Helper class to abstract the calls to inspect that touch the filesystem.
 
@@ -31,6 +30,7 @@ class InspectionProvider:
         get_file(obj: Any) -> str: Returns the file path of the given object.
         get_source_lines(obj: Any) -> Tuple[List[str], int]: Returns the source code lines and starting line number of the given object.
     """
+
     def get_file(self, obj: Any) -> str:
         """Returns the file path of the given object.
 
@@ -41,7 +41,7 @@ class InspectionProvider:
             The file path of the object.
         """
         return inspect.getfile(obj)
-    
+
     def get_source_lines(self, obj: Any) -> Tuple[List[str], int]:
         """Returns the source code lines and starting line number of the given object.
 
@@ -53,6 +53,7 @@ class InspectionProvider:
         """
         return inspect.getsourcelines(obj)
 
+
 def _default_module_iterator() -> Dict[str, Any]:
     """Returns a dictionary of all imported modules.
 
@@ -62,15 +63,16 @@ def _default_module_iterator() -> Dict[str, Any]:
     Returns:
         A dictionary where keys are module names and values are the modules themselves.
     """
-    return dict(sys.modules) 
+    return dict(sys.modules)
+
 
 def scan_pydantic_models(
-    registry: Optional[AgentRegistry] = None, 
+    registry: Optional[AgentRegistry] = None,
     config: Optional[AgentCoverConfig] = None,
     root_path: Optional[str] = None,
     adapter_registry: Optional[AdapterRegistry] = None,
     module_iterator: Optional[Callable[[], Dict[str, Any]]] = None,
-    inspector: Optional[InspectionProvider] = None
+    inspector: Optional[InspectionProvider] = None,
 ):
     """Scans loaded modules to automatically generate Business Logic decisions.
 
@@ -100,17 +102,17 @@ def scan_pydantic_models(
         This scanner creates a Decision rule expecting both "POSITIVE" and "NEGATIVE"
         to appear in the `label` field during testing.
     """
-    if registry is None: 
+    if registry is None:
         registry = get_registry()
-    if config is None: 
+    if config is None:
         config = get_config()
-    if root_path is None: 
-        root_path = os.getcwd() 
-    if adapter_registry is None: 
+    if root_path is None:
+        root_path = os.getcwd()
+    if adapter_registry is None:
         adapter_registry = get_default_adapter_registry()
-    if module_iterator is None: 
+    if module_iterator is None:
         module_iterator = _default_module_iterator
-    if inspector is None: 
+    if inspector is None:
         inspector = InspectionProvider()
 
     existing_ids = {d.id for d in config.decisions}
@@ -119,16 +121,15 @@ def scan_pydantic_models(
     modules_snapshot = module_iterator()
 
     for mod_name, mod in modules_snapshot.items():
-        if not hasattr(mod, "__file__") or not mod.__file__: 
+        if not hasattr(mod, "__file__") or not mod.__file__:
             continue
         mod_file = os.path.abspath(mod.__file__)
-        
+
         # Filtro codice utente
-        if not mod_file.startswith(root_path) or "site-packages" in mod_file: 
+        if not mod_file.startswith(root_path) or "site-packages" in mod_file:
             continue
-        
+
         for name, val in list(vars(mod).items()):
-            
             adapter = adapter_registry.get_adapter_for_class(val)
             if not adapter:
                 continue
@@ -137,8 +138,11 @@ def scan_pydantic_models(
                 # Usiamo l'inspector iniettato per ottenere il file
                 class_file = inspector.get_file(val)
                 class_file = os.path.abspath(class_file)
-                
-                if not class_file.startswith(root_path) or "site-packages" in class_file:
+
+                if (
+                    not class_file.startswith(root_path)
+                    or "site-packages" in class_file
+                ):
                     continue
 
                 try:
@@ -149,16 +153,26 @@ def scan_pydantic_models(
             except Exception:
                 # Se get_file fallisce (es. classe built-in o dinamica senza mock), saltiamo
                 continue
-            
+
             try:
                 fields_map = adapter.get_fields(val)
-                _analyze_model_fields(val, fields_map, config, existing_ids, class_file, start_line)
+                _analyze_model_fields(
+                    val, fields_map, config, existing_ids, class_file, start_line
+                )
                 count += 1
             except Exception as e:
-                if DEBUG: 
+                if DEBUG:
                     print(f"[AgentCover][STRUCT] Skip {name}: {e}")
 
-def _analyze_model_fields(cls, fields_map: dict, config: AgentCoverConfig, existing_ids: set, file_path, line_number):
+
+def _analyze_model_fields(
+    cls,
+    fields_map: dict,
+    config: AgentCoverConfig,
+    existing_ids: set,
+    file_path,
+    line_number,
+):
     """Analyzes the fields of a model and creates decisions based on expected values.
 
     Args:
@@ -171,11 +185,11 @@ def _analyze_model_fields(cls, fields_map: dict, config: AgentCoverConfig, exist
     """
     for field_name, field_type in fields_map.items():
         expected_values = []
-        
+
         # Gestione Enum
         if isinstance(field_type, type) and issubclass(field_type, Enum):
             expected_values = [e.name for e in field_type]
-            
+
         # Gestione Literal
         elif typing.get_origin(field_type) is typing.Literal:
             expected_values = [str(arg) for arg in typing.get_args(field_type)]
@@ -183,22 +197,24 @@ def _analyze_model_fields(cls, fields_map: dict, config: AgentCoverConfig, exist
         # Gestione Bool
         elif field_type is bool:
             expected_values = ["True", "False"]
-            
+
         if expected_values:
             decision_id = f"{cls.__name__}.{field_name}"
-            
+
             if decision_id not in existing_ids:
-                if DEBUG: 
-                    print(f"[AgentCover][STRUCT] Auto-discovered decision: {decision_id}")
-                
+                if DEBUG:
+                    print(
+                        f"[AgentCover][STRUCT] Auto-discovered decision: {decision_id}"
+                    )
+
                 new_decision = DecisionConfig(
                     id=decision_id,
                     description=f"Auto-generated from {cls.__name__}",
                     target_field=field_name,
                     expected_values=expected_values,
                     file_path=file_path,
-                    line_number=line_number
+                    line_number=line_number,
                 )
-                
+
                 config.decisions.append(new_decision)
                 existing_ids.add(decision_id)

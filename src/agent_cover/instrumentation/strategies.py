@@ -37,7 +37,9 @@ class WrapperStrategy(ABC):
         """
         pass
 
+
 # --- GENERIC STRATEGIES (Sync/Async execution context) ---
+
 
 class BaseExecutionStrategy(WrapperStrategy):
     """Base class for strategies that require the ContextManager.
@@ -48,7 +50,9 @@ class BaseExecutionStrategy(WrapperStrategy):
     Methods:
         wrap: Inherited from WrapperStrategy.
     """
+
     pass
+
 
 class SyncContextWrapper(BaseExecutionStrategy):
     """Strategy for wrapping synchronous methods to manage the agent context.
@@ -70,14 +74,19 @@ class SyncContextWrapper(BaseExecutionStrategy):
         Returns:
             Callable: A wrapper function that manages the agent context around the original call.
         """
+
         def wrapper(instance: Any, *args: Any, **kwargs: Any) -> Any:
             """The wrapper function handling the context lifecycle."""
             token = ctx_manager.set_active(True)  # Activate the agent context
             try:
-                return original(instance, *args, **kwargs)  # Execute the original method
+                return original(
+                    instance, *args, **kwargs
+                )  # Execute the original method
             finally:
                 ctx_manager.reset(token)  # Reset the agent context
+
         return wrapper
+
 
 class AsyncContextWrapper(BaseExecutionStrategy):
     """Wraps asynchronous methods (coroutines) to maintain Agent context.
@@ -104,14 +113,19 @@ class AsyncContextWrapper(BaseExecutionStrategy):
         Returns:
             Callable: An asynchronous wrapper function that manages the agent context.
         """
+
         async def wrapper(instance: Any, *args: Any, **kwargs: Any) -> Any:
             """The asynchronous wrapper function handling the context lifecycle."""
             token = ctx_manager.set_active(True)  # Activate the agent context
             try:
-                return await original(instance, *args, **kwargs)  # Execute the original method
+                return await original(
+                    instance, *args, **kwargs
+                )  # Execute the original method
             finally:
                 ctx_manager.reset(token)  # Reset the agent context
+
         return wrapper
+
 
 class SyncGenContextWrapper(BaseExecutionStrategy):
     """Wraps synchronous generators (functions using `yield`).
@@ -127,6 +141,7 @@ class SyncGenContextWrapper(BaseExecutionStrategy):
         We cannot use `yield from` inside a `try/finally` because that keeps
         the context active while the generator is suspended. We must iterate manually.
         """
+
         def wrapper(instance: Any, *args: Any, **kwargs: Any) -> Iterator[Any]:
             iterator = original(instance, *args, **kwargs)
             while True:
@@ -139,12 +154,13 @@ class SyncGenContextWrapper(BaseExecutionStrategy):
                 except Exception:
                     ctx_manager.reset(token)
                     raise
-                
+
                 # Reset BEFORE yielding to caller
                 ctx_manager.reset(token)
                 yield value
 
         return wrapper
+
 
 class AsyncGenContextWrapper(BaseExecutionStrategy):
     """Strategy for wrapping asynchronous generator methods to manage the agent context.
@@ -158,7 +174,10 @@ class AsyncGenContextWrapper(BaseExecutionStrategy):
 
         Manually iterates using `__anext__` to control context boundaries.
         """
-        async def wrapper(instance: Any, *args: Any, **kwargs: Any) -> AsyncIterator[Any]:
+
+        async def wrapper(
+            instance: Any, *args: Any, **kwargs: Any
+        ) -> AsyncIterator[Any]:
             iterator = original(instance, *args, **kwargs)
             while True:
                 token = ctx_manager.set_active(True)
@@ -171,7 +190,7 @@ class AsyncGenContextWrapper(BaseExecutionStrategy):
                 except Exception:
                     ctx_manager.reset(token)
                     raise
-                
+
                 # Reset BEFORE yielding to caller
                 ctx_manager.reset(token)
                 yield value

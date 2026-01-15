@@ -4,8 +4,6 @@ This module handles the runtime patching of PromptFlow components to track
 executions, render operations, and tool usages within the AgentCover framework.
 """
 
-
-
 import functools
 import importlib
 import inspect
@@ -20,14 +18,17 @@ from .targets import get_promptflow_targets
 
 DEBUG = os.getenv("AGENT_COVER_DEBUG", "0") == "1"
 
+
 # --- DEFAULT DEPENDENCIES ---
 def _default_importer(mod_name: str):
     """Imports a module by name."""
     return importlib.import_module(mod_name)
 
+
 def _default_targets_provider() -> List[Tuple[str, str, str]]:
     """Retrieves the default list of PromptFlow targets."""
     return get_promptflow_targets()
+
 
 class PromptFlowInstrumentor(BaseInstrumentor):
     """Instruments Microsoft PromptFlow components.
@@ -56,13 +57,13 @@ class PromptFlowInstrumentor(BaseInstrumentor):
     """
 
     def __init__(
-        self, 
-        registry: Optional[AgentRegistry] = None, 
+        self,
+        registry: Optional[AgentRegistry] = None,
         analyzer: Optional[OutputAnalyzer] = None,
         patch_manager: Optional[PatchManager] = None,
         module_iterator: Optional[Callable[[], Dict[str, Any]]] = None,
-        importer_func: Optional[Callable[[str], Any]] = None,             
-        targets_provider: Optional[Callable[[], List[Tuple]]] = None       
+        importer_func: Optional[Callable[[str], Any]] = None,
+        targets_provider: Optional[Callable[[], List[Tuple]]] = None,
     ):
         """Initializes the PromptFlowInstrumentor.
 
@@ -78,7 +79,7 @@ class PromptFlowInstrumentor(BaseInstrumentor):
             registry=registry,
             patch_manager=patch_manager,
             module_iterator=module_iterator,
-            importer_func=importer_func
+            importer_func=importer_func,
         )
         self.analyzer = analyzer or OutputAnalyzer(registry=self.registry)
         self.targets_provider = targets_provider or _default_targets_provider
@@ -94,35 +95,35 @@ class PromptFlowInstrumentor(BaseInstrumentor):
             This method is fault-tolerant; if PromptFlow is not installed, it simply
             skips instrumentation without raising errors.
         """
-        if self.is_instrumented: 
+        if self.is_instrumented:
             return
-        
+
         raw_targets = self.targets_provider()
         targets = self._normalize_targets(raw_targets)
-        
+
         patched_count = 0
-        
+
         # [MODIFICATION] Use module_iterator
         modules_snapshot = self.module_iterator()
-        
+
         for target in targets:
             if not self._should_instrument(target):
                 continue
 
             mod_name = target.module
             obj_name = target.class_name
-            target_type = target.params.get("type") 
+            target_type = target.params.get("type")
 
             try:
                 if mod_name not in modules_snapshot:
-                    try: 
+                    try:
                         self.importer(mod_name)
                         modules_snapshot = self.module_iterator()
-                    except ImportError: 
+                    except ImportError:
                         continue
-                    except Exception: 
+                    except Exception:
                         continue
-                
+
                 if mod_name in modules_snapshot:
                     mod = modules_snapshot[mod_name]
 
@@ -133,42 +134,46 @@ class PromptFlowInstrumentor(BaseInstrumentor):
                         elif target_type == "decorator":
                             self._patch_tool_decorator(mod, obj_name)
                             patched_count += 1
-                    
+
             except Exception as e:
-                if DEBUG: 
+                if DEBUG:
                     print(f"[AgentCover] PromptFlow Patch Error ({mod_name}): {e}")
-                
+
         if DEBUG and patched_count > 0:
             print(f"[AgentCover] Instrumented {patched_count} PromptFlow internals.")
-        
+
         self.is_instrumented = True
 
     # --- RENDER PATCHER ---
     def _patch_render_function(self, module: Any, func_name: str):
         """Patches the render function to track template usage.
-        
+
         Args:
             module: The module containing the function.
             func_name: The name of the function to patch.
         """
         original_func = getattr(module, func_name)
-        if getattr(original_func, "_ac_patched", False): 
+        if getattr(original_func, "_ac_patched", False):
             return
-        
+
         @functools.wraps(original_func)
         def wrapper(template, **kwargs):
             try:
                 if isinstance(template, str):
                     content_hash = f"RUNTIME:PF:{hash(template)}"
-                    canonical_id = self.registry.get_canonical_id(template, content_hash)
-                    
+                    canonical_id = self.registry.get_canonical_id(
+                        template, content_hash
+                    )
+
                     if canonical_id.startswith("FILE:"):
                         self.registry.register_execution(canonical_id)
-                        if DEBUG: 
-                            print(f"[AgentCover] Rendered Jinja Template: {canonical_id}")
-            except Exception: 
+                        if DEBUG:
+                            print(
+                                f"[AgentCover] Rendered Jinja Template: {canonical_id}"
+                            )
+            except Exception:
                 pass
-            
+
             return original_func(template, **kwargs)
 
         self._safe_patch(module, func_name, wrapper)
@@ -182,7 +187,7 @@ class PromptFlowInstrumentor(BaseInstrumentor):
             func_name: The name of the decorator function.
         """
         original_tool = getattr(module, func_name)
-        if getattr(original_tool, "_ac_patched", False): 
+        if getattr(original_tool, "_ac_patched", False):
             return
 
         @functools.wraps(original_tool)
@@ -194,7 +199,7 @@ class PromptFlowInstrumentor(BaseInstrumentor):
             def partial_wrapper(user_func):
                 instrumented_func = self._instrument_user_function(user_func)
                 return original_tool(**kwargs)(instrumented_func)
-            
+
             return partial_wrapper
 
         self._safe_patch(module, func_name, tool_wrapper)
@@ -215,7 +220,7 @@ class PromptFlowInstrumentor(BaseInstrumentor):
             canonical_id = f"{source_file}:TOOL:{func_name}"
 
             if canonical_id not in self.registry.definitions:
-                 self.registry.register_definition(
+                self.registry.register_definition(
                     key=canonical_id,
                     kind="TOOL",
                     metadata={
@@ -223,31 +228,32 @@ class PromptFlowInstrumentor(BaseInstrumentor):
                         "tool_name": func_name,
                         "preview": f"@tool def {func_name}(...)",
                         "file_path": source_file,
-                        "line_number": 0 
-                    }
+                        "line_number": 0,
+                    },
                 )
-        except Exception: 
+        except Exception:
             pass
 
         @functools.wraps(user_func)
         def execution_wrapper(*args, **kwargs):
             result = user_func(*args, **kwargs)
             try:
-                 s_file = inspect.getsourcefile(user_func)
-                 if s_file:
-                     c_id = f"{os.path.abspath(s_file)}:TOOL:{user_func.__name__}"
-                     self.registry.register_execution(c_id)
-            except Exception: 
+                s_file = inspect.getsourcefile(user_func)
+                if s_file:
+                    c_id = f"{os.path.abspath(s_file)}:TOOL:{user_func.__name__}"
+                    self.registry.register_execution(c_id)
+            except Exception:
                 pass
-            
-            try: 
+
+            try:
                 self.analyzer.analyze(result)
-            except Exception: 
+            except Exception:
                 pass
-            
+
             return result
 
         return execution_wrapper
+
 
 # --- Legacy ---
 def instrument_promptflow(registry: Optional[AgentRegistry] = None):

@@ -13,11 +13,14 @@ from agent_cover.instrumentation.prompts.patcher import PromptInstrumentor
 # 1. Helpers
 # ==========================================
 
-class MockContextManager: #noqa: D101
-    def is_active(self): return True #noqa: D102
 
-class MockFrame: #noqa: D101
-    def __init__(self, filename, lineno, function): #noqa: D107
+class MockContextManager:  # noqa: D101
+    def is_active(self):  # noqa: D102
+        return True
+
+
+class MockFrame:  # noqa: D101
+    def __init__(self, filename, lineno, function):  # noqa: D107
         self.filename = filename
         self.f_lineno = lineno
         self.f_lasti = 0
@@ -25,13 +28,19 @@ class MockFrame: #noqa: D101
         self.f_code = type("Code", (), {"co_filename": filename, "co_name": function})()
         self.f_back = None
 
-class FakePromptTemplate: #noqa: D101
-    def __init__(self, template): self.template = template #noqa: D107
-    def format(self, **kwargs): return self.template.format(**kwargs) #noqa: D102
+
+class FakePromptTemplate:  # noqa: D101
+    def __init__(self, template):  # noqa: D107
+        self.template = template
+
+    def format(self, **kwargs):  # noqa: D102
+        return self.template.format(**kwargs)
+
 
 # ==========================================
 # 2. Patching Tests
 # ==========================================
+
 
 def test_prompt_instrumentation_full_flow(clean_registry):
     """Verifies the full instrumentation flow for Prompts."""
@@ -40,10 +49,16 @@ def test_prompt_instrumentation_full_flow(clean_registry):
     fake_module = type("module", (), {})()
     fake_module.FakePromptTemplate = FakePromptTemplate
     modules_map = {fake_mod_name: fake_module}
-    
+
     # 2. Setup Targets
-    targets = [{"module": fake_mod_name, "class_name": "FakePromptTemplate", "methods": ["format"]}]
-    
+    targets = [
+        {
+            "module": fake_mod_name,
+            "class_name": "FakePromptTemplate",
+            "methods": ["format"],
+        }
+    ]
+
     # 3. Setup Stack Walker
     cwd = os.getcwd()
     mock_file_path = os.path.join(cwd, "my_app", "logic.py")
@@ -54,11 +69,11 @@ def test_prompt_instrumentation_full_flow(clean_registry):
     # 4. Instrument
     instrumentor = PromptInstrumentor(
         registry=clean_registry,
-        context_manager=MockContextManager(), 
+        context_manager=MockContextManager(),
         module_iterator=lambda: modules_map,
         importer_func=lambda x: None,
         targets_provider=lambda: targets,
-        stack_walker=mock_stack_walker
+        stack_walker=mock_stack_walker,
     )
     instrumentor.instrument()
 
@@ -74,5 +89,5 @@ def test_prompt_instrumentation_full_flow(clean_registry):
     # 7. Verify Execution Tracking
     with patch("agent_cover.registry.get_registry", return_value=clean_registry):
         prompt_instance.format(name="World")
-        
+
     assert definition_id in clean_registry.executions

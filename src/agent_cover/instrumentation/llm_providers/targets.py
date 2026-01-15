@@ -21,7 +21,6 @@ TYPE_FUNCTION = "function"
 
 SUPPORTED_PROVIDERS: TargetList = [
     # --- OpenAI v1.x / v2.x (Chat Completions) ---
-    
     # [PRIORITY 1] Deep Path (File fisico confermato dalla diagnostica)
     # Rimuoviamo min_version per assicurarci che venga sempre tentato
     {
@@ -29,15 +28,13 @@ SUPPORTED_PROVIDERS: TargetList = [
         "class_name": "Completions.create",
         "params": {"type": TYPE_CLASS_METHOD},
     },
-    
     # [PRIORITY 2] Package Path (Wrapper usato in alcune versioni)
     {
-        "module": "openai.resources.chat.completions", 
+        "module": "openai.resources.chat.completions",
         "class_name": "Completions.create",
         "params": {"type": TYPE_CLASS_METHOD},
         "min_version": "1.0.0",
     },
-
     # --- OpenAI v1.x / v2.x (Standard Completions) ---
     {
         "module": "openai.resources.completions.completions",
@@ -49,7 +46,6 @@ SUPPORTED_PROVIDERS: TargetList = [
         "class_name": "Completions.create",
         "params": {"type": TYPE_CLASS_METHOD},
     },
-
     # --- OpenAI v0.x (Legacy Module functions) ---
     {
         "module": "openai",

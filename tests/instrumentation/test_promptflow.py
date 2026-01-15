@@ -11,25 +11,32 @@ from agent_cover.instrumentation.promptflow.patcher import PromptFlowInstrumento
 # 1. Mocks & Helpers
 # ==========================================
 
+
 class MockPFModule:
     """Simulates promptflow.tools.common and promptflow.core."""
-    def render_jinja_template(self, template, **kwargs): #noqa: D102
+
+    def render_jinja_template(self, template, **kwargs):  # noqa: D102
         return template.replace("{{ name }}", kwargs.get("name", ""))
 
     def tool(self, func=None, **kwargs):
         """Simulates the @tool decorator factory."""
         if func and callable(func):
             return func
-        def wrapper(f): return f
+
+        def wrapper(f):
+            return f
+
         return wrapper
+
 
 # ==========================================
 # 2. Render Patching Tests
 # ==========================================
 
+
 def test_pf_patcher_render_lifecycle(clean_registry):
     """Verifies render_jinja_template patching mechanics.
-    
+
     Scenario:
         1. We register a static ID for a specific template content.
         2. We call the patched render function with that content.
@@ -38,7 +45,7 @@ def test_pf_patcher_render_lifecycle(clean_registry):
     # 1. Setup Registry (Simulate Static Scan)
     template_content = "Hello {{ name }}!"
     static_id = "FILE:/app/greeting.jinja2"
-    
+
     clean_registry.register_content_map(template_content, static_id)
     clean_registry.register_definition(static_id, "PROMPT", {})
 
@@ -51,11 +58,13 @@ def test_pf_patcher_render_lifecycle(clean_registry):
         registry=clean_registry,
         module_iterator=lambda: modules_map,
         importer_func=lambda x: None,
-        targets_provider=lambda: [{
-            "module": "promptflow.tools.common",
-            "class_name": "render_jinja_template",
-            "params": {"type": "render"}
-        }]
+        targets_provider=lambda: [
+            {
+                "module": "promptflow.tools.common",
+                "class_name": "render_jinja_template",
+                "params": {"type": "render"},
+            }
+        ],
     )
     inst.instrument()
 
@@ -66,13 +75,15 @@ def test_pf_patcher_render_lifecycle(clean_registry):
     assert result == "Hello World!"
     assert static_id in clean_registry.executions
 
+
 # ==========================================
 # 3. Tool Decorator Tests
 # ==========================================
 
+
 def test_pf_patcher_tool_decorator(clean_registry):
     """Verifies @tool decorator patching.
-    
+
     Should track definition (when decorated) and execution (when called).
     """
     mock_mod = MockPFModule()
@@ -82,11 +93,13 @@ def test_pf_patcher_tool_decorator(clean_registry):
         registry=clean_registry,
         module_iterator=lambda: modules_map,
         importer_func=lambda x: None,
-        targets_provider=lambda: [{
-            "module": "promptflow.core",
-            "class_name": "tool",
-            "params": {"type": "decorator"}
-        }]
+        targets_provider=lambda: [
+            {
+                "module": "promptflow.core",
+                "class_name": "tool",
+                "params": {"type": "decorator"},
+            }
+        ],
     )
     inst.instrument()
 
@@ -107,6 +120,7 @@ def test_pf_patcher_tool_decorator(clean_registry):
     assert result == 20
     assert tool_id in clean_registry.executions
 
+
 def test_pf_patcher_tool_decorator_partial(clean_registry):
     """Verifies @tool(name="...") factory pattern.
 
@@ -118,21 +132,24 @@ def test_pf_patcher_tool_decorator_partial(clean_registry):
     inst = PromptFlowInstrumentor(
         registry=clean_registry,
         module_iterator=lambda: modules_map,
-        targets_provider=lambda: [{
-            "module": "promptflow.core",
-            "class_name": "tool",
-            "params": {"type": "decorator"}
-        }]
+        targets_provider=lambda: [
+            {
+                "module": "promptflow.core",
+                "class_name": "tool",
+                "params": {"type": "decorator"},
+            }
+        ],
     )
     inst.instrument()
 
     # Simulate @tool(name="custom") behavior
-    def raw_func(): pass
-    
+    def raw_func():
+        pass
+
     # Factory call -> wrapper -> decorated function
     wrapper_factory = mock_mod.tool(name="custom_name")
     wrapper_factory(raw_func)
-    
+
     # Verify definition was captured
     defs = clean_registry.definitions
     assert any("raw_func" in k for k in defs)

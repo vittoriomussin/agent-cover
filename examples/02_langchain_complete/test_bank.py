@@ -1,19 +1,20 @@
-"""
-Integration test for the Banking Agent.
+"""Integration test for the Banking Agent.
 This test makes REAL calls to OpenAI.
 """
+
 import os
+
 import pytest
 from bank_agent import create_bank_agent
 
+
 # Skip this test if no API key is present
 @pytest.mark.skipif(
-    not os.environ.get("OPENAI_API_KEY"), 
-    reason="Requires OpenAI API Key for real LLM execution"
+    not os.environ.get("OPENAI_API_KEY"),
+    reason="Requires OpenAI API Key for real LLM execution",
 )
 def test_banking_intents_coverage():
-    """
-    Runs the agent with different inputs to trigger different tools.
+    """Runs the agent with different inputs to trigger different tools.
     AgentCover will record:
     1. The Prompt Template rendering.
     2. The Tool Execution (get_balance / transfer_funds).

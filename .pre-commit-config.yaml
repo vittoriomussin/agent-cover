@@ -1,0 +1,32 @@
+repos:
+  # 1. Controlli base standard
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml        # <--- IMPORTANTE: Verifica la sintassi del pyproject.toml
+      - id: check-added-large-files
+
+  # 2. Ruff (Linter e Formatter)
+  # Allineato alla versione 0.3.x del tuo toml.
+  # Nota: Ruff leggerà automaticamente la config [tool.ruff] dal pyproject.toml
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.14.11
+    hooks:
+      - id: ruff
+        args: [ --fix ]
+      - id: ruff-format
+
+  # 3. MyPy (Static Type Checker)
+  # Allineato alla versione 1.8 del tuo toml.
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.19.1
+    hooks:
+      - id: mypy
+        # Mypy in pre-commit gira in un ambiente isolato.
+        # Se i tuoi type hint dipendono da lib esterne (es. pydantic, langchain),
+        # potresti doverle aggiungere qui sotto "additional_dependencies"
+        # o usare args: [--ignore-missing-imports] se dà troppi errori all'inizio.
+        additional_dependencies: [types-pyyaml]

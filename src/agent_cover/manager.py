@@ -56,7 +56,7 @@ class AgentCoverage:
         config: Optional[AgentCoverConfig] = None,
         context_manager: Optional[AgentContextManager] = None,
         analyzer: Optional[OutputAnalyzer] = None,
-        patch_manager: Optional[PatchManager] = None
+        patch_manager: Optional[PatchManager] = None,
     ):
         """Initializes the AgentCoverage manager.
 
@@ -71,7 +71,9 @@ class AgentCoverage:
         self.config = config or AgentCoverConfig()
         self.context_manager = context_manager or AgentContextManager()
         self.logger = logging.getLogger(__name__)  # Standard logging
-        self.analyzer = analyzer or OutputAnalyzer(registry=self.registry, config=self.config)
+        self.analyzer = analyzer or OutputAnalyzer(
+            registry=self.registry, config=self.config
+        )
         self.patch_manager = patch_manager or DefaultPatchManager()
 
         self.instrumentors: List[BaseInstrumentor] = []
@@ -85,7 +87,9 @@ class AgentCoverage:
         inspection_provider: Optional[InspectionProvider] = None,
         targets_provider_map: Optional[Dict[str, Callable]] = None,
         version_checker: Optional[VersionChecker] = None,
-        stack_walker: Optional[Callable[[Any], Iterator[Any]]] = None  # <--- NEW PARAMETER
+        stack_walker: Optional[
+            Callable[[Any], Iterator[Any]]
+        ] = None,  # <--- NEW PARAMETER
     ):
         """Starts the instrumentation process.
 
@@ -117,13 +121,13 @@ class AgentCoverage:
             module_iterator=module_iterator,
             inspection_provider=inspection_provider,
             targets_provider_map=targets_provider_map,
-            stack_walker=stack_walker  # <--- PASSING DOWN
+            stack_walker=stack_walker,  # <--- PASSING DOWN
         )
 
         # Apply the version checker if provided (e.g., Mock for tests).
         if version_checker:
             for inst in self.instrumentors:
-                if hasattr(inst, 'version_checker'):
+                if hasattr(inst, "version_checker"):
                     inst.version_checker = version_checker
 
         self._is_active = True
@@ -144,7 +148,9 @@ class AgentCoverage:
             try:
                 inst.uninstrument()
             except Exception as e:
-                self.logger.error(f"Error uninstrumenting {inst.__class__.__name__}: {e}")
+                self.logger.error(
+                    f"Error uninstrumenting {inst.__class__.__name__}: {e}"
+                )
 
         self.instrumentors.clear()
         self._is_active = False

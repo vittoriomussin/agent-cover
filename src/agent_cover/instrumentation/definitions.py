@@ -29,6 +29,7 @@ class TargetConfig:
     Methods:
         from_dict: Creates a TargetConfig instance from a dictionary.
     """
+
     module: str
     class_name: str
     methods: Union[Dict[str, str], List[str], None] = None
@@ -59,8 +60,9 @@ class TargetConfig:
             methods=data.get("methods"),
             params=data.get("params", {}),
             min_version=data.get("min_version"),
-            max_version=data.get("max_version")
+            max_version=data.get("max_version"),
         )
+
 
 # Type alias for a list of targets, which can be dictionaries or TargetConfig objects.
 TargetList = List[Union[Dict[str, Any], TargetConfig]]

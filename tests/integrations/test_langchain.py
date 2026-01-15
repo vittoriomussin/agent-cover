@@ -50,19 +50,23 @@ except ImportError:
 # 1. LOCAL MOCK CLASSES
 # ==========================================
 
+
 class SimpleMockLLM(LLM):
     """A minimal Mock LLM.
-     
+
     Defined locally to avoid ImportError with FakeListLLM
     which moves between langchain-community and core across versions.
     """
+
     response: str = "Mock response"
 
     @property
     def _llm_type(self) -> str:
         return "mock"
 
-    def _call(self, prompt: str, stop: Optional[List[str]] = None, **kwargs: Any) -> str:
+    def _call(
+        self, prompt: str, stop: Optional[List[str]] = None, **kwargs: Any
+    ) -> str:
         return self.response
 
     @property
@@ -74,13 +78,14 @@ class SimpleMockLLM(LLM):
 # 2. SETUP & FIXTURES
 # ==========================================
 
+
 @pytest.fixture(autouse=True)
 def setup_teardown_coverage():
     """Fixture to reset the AgentRegistry and re-run instrumentation before each test."""
     # 1. Reset Registry state
     registry = get_registry()
     registry.clear()
-    
+
     # 2. Reset Context state
     ctx = get_global_context_manager()
     if ctx.is_active():
@@ -98,6 +103,7 @@ def setup_teardown_coverage():
 # 3. PROMPT COVERAGE TESTS
 # ==========================================
 
+
 def test_langchain_prompt_template_tracking():
     """Verifies that formatting a LangChain PromptTemplate triggers a coverage hit."""
     if ChatPromptTemplate is None:
@@ -106,10 +112,9 @@ def test_langchain_prompt_template_tracking():
     registry = get_registry()
 
     # Define a standard ChatPromptTemplate
-    prompt = ChatPromptTemplate.from_messages([
-        ("system", "You are a helpful assistant named {name}."),
-        ("user", "{input}")
-    ])
+    prompt = ChatPromptTemplate.from_messages(
+        [("system", "You are a helpful assistant named {name}."), ("user", "{input}")]
+    )
 
     # Simulate usage
     _ = prompt.format_messages(name="Botty", input="Hello coverage!")
@@ -121,16 +126,18 @@ def test_langchain_prompt_template_tracking():
         if meta.get("kind") == "PROMPT" and "You are a helpful assistant" in key:
             prompt_def = key
             break
-    
+
     # Check execution
     if prompt_def:
-        assert prompt_def in registry.executions or len(registry.executions) > 0, \
+        assert prompt_def in registry.executions or len(registry.executions) > 0, (
             "The prompt was formatted but not marked as executed."
+        )
 
 
 # ==========================================
 # 4. AGENT & TOOL COVERAGE TESTS
 # ==========================================
+
 
 def test_langchain_agent_tool_execution():
     """Verifies that a custom @tool used inside an agent loop is correctly tracked."""
@@ -146,7 +153,7 @@ def test_langchain_agent_tool_execution():
         return "Database Result: 42"
 
     # --- SIMULATE AGENT FLOW MANUALLY ---
-    
+
     # Use a dictionary input for invocation.
     # Why? Newer LangChain versions (StructuredTool) are strict about argument parsing.
     # Passing a raw string to .invoke() when patched can cause "missing keyword argument 'config'" errors.
@@ -154,16 +161,18 @@ def test_langchain_agent_tool_execution():
 
     # 1. Call OUTSIDE of agent context -> Should NOT be recorded
     search_database.invoke(tool_input)
-    
+
     # Check if tool definition exists
     tool_id = None
     for key in registry.definitions.keys():
         if ":TOOL:search_database" in key:
             tool_id = key
             break
-            
+
     if tool_id:
-        assert tool_id not in registry.executions, "Tool executed outside context should not be recorded."
+        assert tool_id not in registry.executions, (
+            "Tool executed outside context should not be recorded."
+        )
 
     # 2. Call INSIDE agent context -> Should be recorded
     ctx = get_global_context_manager()
@@ -175,12 +184,15 @@ def test_langchain_agent_tool_execution():
 
     # --- ASSERTIONS ---
     if tool_id:
-        assert tool_id in registry.executions, "Tool executed inside context WAS NOT recorded."
+        assert tool_id in registry.executions, (
+            "Tool executed inside context WAS NOT recorded."
+        )
 
 
 # ==========================================
 # 5. ASYNC EXECUTION TESTS
 # ==========================================
+
 
 @pytest.mark.asyncio
 async def test_async_chain_execution():
@@ -192,23 +204,25 @@ async def test_async_chain_execution():
 
     # Define a prompt
     prompt = ChatPromptTemplate.from_template("Tell me a joke about {topic}")
-    
+
     # --- CROSS-VERSION ASYNC SUPPORT ---
     # Older LangChain versions (Legacy) might not have 'aformat_messages'.
     # We detect capability to avoid AttributeError.
-    
+
     method_to_call = None
     if hasattr(prompt, "aformat_messages"):
         method_to_call = prompt.aformat_messages
     elif hasattr(prompt, "aformat"):
         method_to_call = prompt.aformat
     else:
-        pytest.skip("No async format method found on this version of ChatPromptTemplate")
+        pytest.skip(
+            "No async format method found on this version of ChatPromptTemplate"
+        )
 
     # Manually activate context
     ctx = get_global_context_manager()
     token = ctx.set_active(True)
-    
+
     try:
         # Async format using the detected method
         await method_to_call(topic="testing")

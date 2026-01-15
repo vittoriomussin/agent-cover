@@ -113,7 +113,9 @@ class DefaultPatchManager(PatchManager):
         if getattr(original, "_ac_patched", False):  # Check if already patched
             return original  # Return original if already patched
 
-        wrapper._ac_patched = True  # Mark wrapper as patched to prevent future patching.
+        wrapper._ac_patched = (
+            True  # Mark wrapper as patched to prevent future patching.
+        )
         setattr(target_obj, attribute_name, wrapper)  # Apply the patch
         return original  # Return the original method
 
@@ -264,7 +266,9 @@ class BaseInstrumentor(ABC):
         patch_manager: Optional[PatchManager] = None,
         module_iterator: Optional[Callable[[], Dict[str, Any]]] = None,
         importer_func: Optional[Callable[[str], Any]] = None,
-        version_checker: Union[VersionChecker, Callable[[str], Optional[str]], None] = None
+        version_checker: Union[
+            VersionChecker, Callable[[str], Optional[str]], None
+        ] = None,
     ):
         """Initializes the BaseInstrumentor.
 
@@ -276,28 +280,50 @@ class BaseInstrumentor(ABC):
             importer_func: A function to import modules. Defaults to importlib.import_module.
             version_checker: A VersionChecker instance or a callable that returns a version string.
         """
-        self.registry = registry or get_registry()  # Use provided registry or get the default
-        self.context_manager = context_manager or get_global_context_manager()  # Use provided context manager or get the default
-        self.patch_manager = patch_manager or DefaultPatchManager()  # Use provided patch manager or the default
-        self.module_iterator = module_iterator or _default_module_iterator  # Use provided module iterator or the default
-        self.importer = importer_func or _default_importer  # Use provided importer function or the default
+        self.registry = (
+            registry or get_registry()
+        )  # Use provided registry or get the default
+        self.context_manager = (
+            context_manager or get_global_context_manager()
+        )  # Use provided context manager or get the default
+        self.patch_manager = (
+            patch_manager or DefaultPatchManager()
+        )  # Use provided patch manager or the default
+        self.module_iterator = (
+            module_iterator or _default_module_iterator
+        )  # Use provided module iterator or the default
+        self.importer = (
+            importer_func or _default_importer
+        )  # Use provided importer function or the default
 
         # Instance-specific logger (inherits the child class name)
-        self.logger = logging.getLogger(self.__class__.__module__ + "." + self.__class__.__name__)
+        self.logger = logging.getLogger(
+            self.__class__.__module__ + "." + self.__class__.__name__
+        )
 
         # Setup Version Checker
         if version_checker is None:
-            self.version_checker = DefaultVersionChecker()  # Use default version checker if none is provided
+            self.version_checker = (
+                DefaultVersionChecker()
+            )  # Use default version checker if none is provided
         elif isinstance(version_checker, VersionChecker):
             self.version_checker = version_checker  # Use provided version checker
         else:
             # Backward compatibility wrapper
             class FuncWrapper(VersionChecker):
-                def __init__(self, f): self.f = f
-                def get_version(self, p): return self.f(p)
-            self.version_checker = FuncWrapper(version_checker)  # Wrap the callable in a VersionChecker
+                def __init__(self, f):
+                    self.f = f
 
-        self.original_methods: Dict[str, Tuple[Any, str, Any]] = {}  # Dictionary to store original methods before patching
+                def get_version(self, p):
+                    return self.f(p)
+
+            self.version_checker = FuncWrapper(
+                version_checker
+            )  # Wrap the callable in a VersionChecker
+
+        self.original_methods: Dict[
+            str, Tuple[Any, str, Any]
+        ] = {}  # Dictionary to store original methods before patching
         self.is_instrumented = False  # Flag to indicate if the instrumentor is active
 
     def _should_instrument(self, target: TargetConfig) -> bool:
@@ -309,19 +335,31 @@ class BaseInstrumentor(ABC):
         Returns:
             True if the target should be instrumented, False otherwise.
         """
-        root_package = target.module.split('.')[0]  # Get the root package name
-        installed_version_str = self.version_checker.get_version(root_package)  # Get the installed version
+        root_package = target.module.split(".")[0]  # Get the root package name
+        installed_version_str = self.version_checker.get_version(
+            root_package
+        )  # Get the installed version
 
         if not installed_version_str:  # If version cannot be determined, instrument
             return True
 
         try:
-            installed_version = parse_version(installed_version_str)  # Parse installed version
-            if target.min_version and installed_version < parse_version(target.min_version):
-                self.logger.debug(f"Skipping {target.module}: version {installed_version} < min {target.min_version}")
+            installed_version = parse_version(
+                installed_version_str
+            )  # Parse installed version
+            if target.min_version and installed_version < parse_version(
+                target.min_version
+            ):
+                self.logger.debug(
+                    f"Skipping {target.module}: version {installed_version} < min {target.min_version}"
+                )
                 return False  # Skip if version is less than the minimum required
-            if target.max_version and installed_version >= parse_version(target.max_version):
-                self.logger.debug(f"Skipping {target.module}: version {installed_version} >= max {target.max_version}")
+            if target.max_version and installed_version >= parse_version(
+                target.max_version
+            ):
+                self.logger.debug(
+                    f"Skipping {target.module}: version {installed_version} >= max {target.max_version}"
+                )
                 return False  # Skip if version is greater than or equal to the maximum allowed
         except Exception as e:
             self.logger.debug(f"Version check error for {target.module}: {e}")
@@ -363,7 +401,7 @@ class BaseInstrumentor(ABC):
             The class object if found, otherwise None.
         """
         current = module
-        parts = class_path.split('.')  # Split the class path into parts
+        parts = class_path.split(".")  # Split the class path into parts
         for part in parts:  # Iterate through the parts
             if not hasattr(current, part):  # Check if the part exists as an attribute
                 return None  # Return None if the attribute does not exist
@@ -387,11 +425,13 @@ class BaseInstrumentor(ABC):
         """
         if not self.is_instrumented:
             return  # Do nothing if not instrumented
-        
+
         # Iterate in reverse to avoid dependency issues during unpatching
         for key, (obj, name, original) in reversed(list(self.original_methods.items())):
             try:
-                self.patch_manager.restore_patch(obj, name, original)  # Restore the original method
+                self.patch_manager.restore_patch(
+                    obj, name, original
+                )  # Restore the original method
             except Exception as e:
                 self.logger.warning(f"Error unpatching {key}: {e}")  # Log any errors
         self.original_methods.clear()  # Clear the dictionary of original methods
@@ -416,13 +456,24 @@ class BaseInstrumentor(ABC):
             return  # If already patched, return
 
         try:
-            key_name = getattr(obj, "__name__", str(id(obj)))  # Get the name of the object
-            key_module = getattr(obj, "__module__", "unknown")  # Get the module of the object
+            key_name = getattr(
+                obj, "__name__", str(id(obj))
+            )  # Get the name of the object
+            key_module = getattr(
+                obj, "__module__", "unknown"
+            )  # Get the module of the object
         except Exception:
-            key_name, key_module = "unknown", "unknown"  # Fallback if name/module retrieval fails
+            key_name, key_module = (
+                "unknown",
+                "unknown",
+            )  # Fallback if name/module retrieval fails
 
         key = f"{key_module}.{key_name}.{method_name}"  # Create a unique key for the method
-        self.original_methods[key] = (obj, method_name, original)  # Store the original method
+        self.original_methods[key] = (
+            obj,
+            method_name,
+            original,
+        )  # Store the original method
         self.patch_manager.apply_patch(obj, method_name, wrapper)  # Apply the patch
 
     def __enter__(self):

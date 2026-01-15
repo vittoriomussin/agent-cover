@@ -18,10 +18,11 @@ from agent_cover.registry import AgentRegistry, get_registry
 # 1. Initialization and Singleton Pattern
 # ==========================================
 
+
 def test_registry_initialization():
     """Test that a new AgentRegistry initializes with empty data structures."""
     registry = AgentRegistry()
-    
+
     assert registry.definitions == {}
     assert registry.executions == set()
     assert registry.decision_hits == {}
@@ -29,20 +30,23 @@ def test_registry_initialization():
     assert registry.counters == {}
     assert registry.instruction_map == {}
 
+
 def test_global_registry_singleton():
     """Test that get_registry() always returns the same global instance."""
     reg1 = get_registry()
     reg2 = get_registry()
-    
+
     # Check identity
     assert reg1 is reg2
-    
+
     # Verify it is an instance of AgentRegistry
     assert isinstance(reg1, AgentRegistry)
+
 
 # ==========================================
 # 2. Definitions and Executions
 # ==========================================
+
 
 def test_register_definition():
     """Test registering a static definition (e.g., a Prompt or Tool)."""
@@ -59,11 +63,12 @@ def test_register_definition():
     assert entry["line_number"] == 10
     assert entry["preview"] == "Hello user"
 
+
 def test_register_duplicate_definition():
     """Test that registering the same definition key twice updates/maintains it without raising errors."""
     registry = AgentRegistry()
     key = "file.py:TOOL:search"
-    
+
     # First registration
     registry.register_definition(key, "TOOL", {"ver": 1})
     # Second registration
@@ -72,6 +77,7 @@ def test_register_duplicate_definition():
     # Should contain the latest data (dictionary behavior)
     assert len(registry.definitions) == 1
     assert registry.definitions[key]["ver"] == 2
+
 
 def test_register_execution():
     """Test registering a runtime execution."""
@@ -83,7 +89,7 @@ def test_register_execution():
 
     # Register execution
     registry.register_execution(key)
-    
+
     assert key in registry.executions
     assert len(registry.executions) == 1
 
@@ -91,9 +97,11 @@ def test_register_execution():
     registry.register_execution(key)
     assert len(registry.executions) == 1
 
+
 # ==========================================
 # 3. Content Mapping (Canonical IDs)
 # ==========================================
+
 
 def test_register_content_map():
     """Test manual registration of content hash to ID mapping."""
@@ -109,6 +117,7 @@ def test_register_content_map():
     assert expected_hash in registry.content_map
     assert registry.content_map[expected_hash] == known_id
 
+
 def test_get_canonical_id_new_content():
     """Test retrieving a canonical ID for content never seen before.
 
@@ -123,10 +132,11 @@ def test_get_canonical_id_new_content():
 
     # Since it's new, it should return the current_id
     assert returned_id == current_id
-    
+
     # And verify it is now stored in the map
     content_hash = hashlib.md5(content.encode("utf-8")).hexdigest()
     assert registry.content_map[content_hash] == current_id
+
 
 def test_get_canonical_id_existing_content():
     """Test retrieving a canonical ID for content that already exists.
@@ -148,9 +158,11 @@ def test_get_canonical_id_existing_content():
     assert returned_id == static_id
     assert returned_id != runtime_id
 
+
 # ==========================================
 # 4. Business Decisions
 # ==========================================
+
 
 def test_register_decision_hit():
     """Test registering observed values for business decisions."""
@@ -160,16 +172,17 @@ def test_register_decision_hit():
     # Register different values
     registry.register_decision_hit(decision_id, "REFUND")
     registry.register_decision_hit(decision_id, "SALES")
-    
+
     # Register a duplicate value
     registry.register_decision_hit(decision_id, "REFUND")
 
     hits = registry.decision_hits[decision_id]
-    
+
     assert isinstance(hits, set)
     assert len(hits) == 2
     assert "REFUND" in hits
     assert "SALES" in hits
+
 
 def test_register_decision_hit_types():
     """Test that non-string values are converted to strings when registered."""
@@ -181,18 +194,20 @@ def test_register_decision_hit_types():
     registry.register_decision_hit(decision_id, 1)
 
     hits = registry.decision_hits[decision_id]
-    
+
     assert "0.9" in hits
     assert "1" in hits
+
 
 # ==========================================
 # 5. Cleanup and Reset
 # ==========================================
 
+
 def test_clear_registry():
     """Test that clear() wipes all data from the registry."""
     registry = AgentRegistry()
-    
+
     # Populate data
     registry.register_definition("id1", "TOOL", {})
     registry.register_execution("id1")
@@ -216,11 +231,12 @@ def test_clear_registry():
     assert registry.counters == {}
     assert registry.instruction_map == {}
 
+
 def test_reset_alias():
     """Test that reset() is an alias for clear()."""
     registry = AgentRegistry()
     registry.register_execution("id1")
-    
+
     registry.reset()
-    
+
     assert len(registry.executions) == 0

@@ -42,7 +42,7 @@ def generate_cobertura_xml(
     decision_hits: Optional[Dict[str, Set[str]]] = None,
     output_file: str = "coverage.xml",
     writer_func: Optional[Callable[[str, str], None]] = None,
-    timestamp: Optional[float] = None
+    timestamp: Optional[float] = None,
 ) -> None:
     """Generates a Cobertura XML coverage report.
 
@@ -103,12 +103,12 @@ def generate_cobertura_xml(
     # Package 1: Source Code
     files_data = {}
     for key, meta in file_items.items():
-        parts = key.split(':')
+        parts = key.split(":")
         fpath = parts[0]
         if fpath not in files_data:
             files_data[fpath] = []
         try:
-            lineno = int(parts[1].split('#')[0])
+            lineno = int(parts[1].split("#")[0])
         except (IndexError, ValueError):
             lineno = 0
         files_data[fpath].append({"line": lineno, "hit": key in executions})
@@ -131,8 +131,8 @@ def generate_cobertura_xml(
         xml_lines = ET.SubElement(cls, "lines")
         for item in lines:
             le = ET.SubElement(xml_lines, "line")
-            le.set("number", str(item['line']))
-            le.set("hits", "1" if item['hit'] else "0")
+            le.set("number", str(item["line"]))
+            le.set("hits", "1" if item["hit"] else "0")
 
     # Package 2: Virtual Decisions
     if config and config.decisions:
@@ -159,7 +159,7 @@ def generate_cobertura_xml(
         # Indent XML if supported (Python 3.9+)
         if hasattr(ET, "indent"):
             ET.indent(root, space="  ", level=0)
-        
+
         xml_str = ET.tostring(root, encoding="utf-8", method="xml").decode("utf-8")
 
         if not xml_str.startswith("<?xml"):

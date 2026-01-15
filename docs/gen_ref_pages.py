@@ -1,12 +1,13 @@
 """Genera le pagine di documentazione e la navigazione."""
 
 from pathlib import Path
+
 import mkdocs_gen_files
 
 # 1. Inizializza l'oggetto Navigazione
 nav = mkdocs_gen_files.Nav()
 
-src_root = Path("src") # Assicurati che 'src' sia corretto per il tuo progetto
+src_root = Path("src")  # Assicurati che 'src' sia corretto per il tuo progetto
 
 for path in sorted(src_root.rglob("*.py")):
     module_path = path.relative_to(src_root).with_suffix("")

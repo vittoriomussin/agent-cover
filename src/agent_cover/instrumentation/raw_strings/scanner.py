@@ -21,7 +21,6 @@ Examples:
     any runtime string starting with "Hello " and ending with ", buy this!".
 """
 
-
 import os
 import re
 import sys
@@ -41,6 +40,7 @@ _custom_prefixes = []
 _custom_suffixes = []
 """List to hold custom suffixes for prompt variable identification."""
 
+
 def set_custom_prefixes(prefixes: list[str]) -> None:
     """Sets custom prefixes for identifying prompt variables.
 
@@ -50,6 +50,7 @@ def set_custom_prefixes(prefixes: list[str]) -> None:
     global _custom_prefixes
     _custom_prefixes = [p.strip() for p in prefixes if p.strip()]
 
+
 def set_custom_suffixes(suffixes: list[str]) -> None:
     """Sets custom suffixes for identifying prompt variables.
 
@@ -58,6 +59,7 @@ def set_custom_suffixes(suffixes: list[str]) -> None:
     """
     global _custom_suffixes
     _custom_suffixes = [s.strip() for s in suffixes if s.strip()]
+
 
 def _create_robust_regex(text: str) -> str:
     """Creates a robust regular expression from a given text.
@@ -73,22 +75,23 @@ def _create_robust_regex(text: str) -> str:
         A string representing the robust regular expression.
     """
     # 1. Normalize whitespace first: turn all newlines/tabs into single spaces
-    clean_text = ' '.join(text.split())
+    clean_text = " ".join(text.split())
     if not clean_text:
         return ""
-    
+
     # 2. Escape the normalized string
     escaped_text = re.escape(clean_text)
-    
+
     # 3. Restore F-String variables ({var} -> .*?)
     # Note: re.escape might escape '{' to '\{' depending on python version
     escaped_text = re.sub(r"\\\{[a-zA-Z0-9_]+\\\}", r".*?", escaped_text)
-    
+
     # 4. Allow flexible whitespace in the regex (\s+)
     # Replace literal spaces with \s+ to match newlines/tabs at runtime
     escaped_text = escaped_text.replace(r"\ ", r"\s+")
-    
+
     return escaped_text
+
 
 # --- DEFAULT HELPERS ---
 def _default_module_iterator() -> Dict[str, Any]:
@@ -100,6 +103,7 @@ def _default_module_iterator() -> Dict[str, Any]:
     """
     return dict(sys.modules)
 
+
 def _default_source_reader(filepath: str) -> List[str]:
     """Reads the source file and returns its lines.
 
@@ -110,10 +114,11 @@ def _default_source_reader(filepath: str) -> List[str]:
         A list of strings, where each string is a line from the file.
     """
     try:
-        with open(filepath, 'r', encoding='utf-8') as f:
+        with open(filepath, "r", encoding="utf-8") as f:
             return f.readlines()
     except Exception:
         return []
+
 
 def _find_variable_line_number(var_name: str, lines: List[str]) -> int:
     """Finds the line number of a variable definition.
@@ -131,11 +136,12 @@ def _find_variable_line_number(var_name: str, lines: List[str]) -> int:
             return i + 1
     return 0
 
+
 def scan_raw_string_prompts(
     registry: Optional[AgentRegistry] = None,
-    root_path: Optional[str] = None,                    # <--- INIEZIONE CWD
+    root_path: Optional[str] = None,  # <--- INIEZIONE CWD
     module_iterator: Optional[Callable[[], Dict[str, Any]]] = None,
-    source_reader: Optional[Callable[[str], List[str]]] = None
+    source_reader: Optional[Callable[[str], List[str]]] = None,
 ) -> None:
     """Scans for raw string prompts in Python modules and registers them.
 
@@ -144,7 +150,7 @@ def scan_raw_string_prompts(
     it:
     1.  Calculates a regex pattern for runtime matching.
     2.  Registers it in the [`AgentRegistry`][agent_cover.registry.AgentRegistry].
-    
+
     Args:
         registry: An optional AgentRegistry instance. If not provided, it
             defaults to the global registry.
@@ -207,7 +213,9 @@ def scan_raw_string_prompts(
 
             if canonical_id not in registry.definitions:
                 if DEBUG:
-                    print(f"[AgentCover][SCAN] Found {name} at line {line_num} in {mod_file}")
+                    print(
+                        f"[AgentCover][SCAN] Found {name} at line {line_num} in {mod_file}"
+                    )
                 registry.register_definition(
                     key=canonical_id,
                     kind="PROMPT",
@@ -216,6 +224,6 @@ def scan_raw_string_prompts(
                         "preview": clean_content[:40],
                         "raw_content": clean_content,
                         "regex_pattern": regex_pattern,
-                        "line_number": line_num
-                    }
+                        "line_number": line_num,
+                    },
                 )

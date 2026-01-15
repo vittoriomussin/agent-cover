@@ -27,7 +27,9 @@ except ImportError:
     # Fallback se LangChain non è installato
     class BaseCallbackHandler:
         """Dummy handler for environments without LangChain."""
+
         pass
+
 
 from agent_cover.instrumentation.analyzer import (
     OutputAnalyzer,  # Imports the OutputAnalyzer for analyzing agent outputs
@@ -74,7 +76,11 @@ class CoverageCallbackHandler(BaseCallbackHandler):
         ```
     """
 
-    def __init__(self, registry: Optional[AgentRegistry] = None, analyzer: Optional[OutputAnalyzer] = None):
+    def __init__(
+        self,
+        registry: Optional[AgentRegistry] = None,
+        analyzer: Optional[OutputAnalyzer] = None,
+    ):
         """Initializes the CoverageCallbackHandler.
 
         Args:
@@ -84,10 +90,16 @@ class CoverageCallbackHandler(BaseCallbackHandler):
                 a new instance is created linked to the registry.
         """
         super().__init__()
-        self.registry = registry or get_registry()  # Use provided registry or get the default global registry
-        self.analyzer = analyzer or OutputAnalyzer(registry=self.registry)  # Use provided analyzer or create a new one
+        self.registry = (
+            registry or get_registry()
+        )  # Use provided registry or get the default global registry
+        self.analyzer = analyzer or OutputAnalyzer(
+            registry=self.registry
+        )  # Use provided analyzer or create a new one
 
-    def on_llm_start(self, serialized: Dict[str, Any], prompts: List[str], **kwargs: Any) -> None:
+    def on_llm_start(
+        self, serialized: Dict[str, Any], prompts: List[str], **kwargs: Any
+    ) -> None:
         """Handles the start of an LLM call to detect raw string usage.
 
         It concatenates all input prompts into a single text block and checks if
@@ -102,14 +114,20 @@ class CoverageCallbackHandler(BaseCallbackHandler):
         full_text = " ".join(prompts)  # Concatenate all prompts into a single string
         self._check_raw_strings(full_text)  # Check for raw strings in the combined text
 
-    async def on_llm_start_async(self, serialized: Dict[str, Any], prompts: List[str], **kwargs: Any) -> None:
+    async def on_llm_start_async(
+        self, serialized: Dict[str, Any], prompts: List[str], **kwargs: Any
+    ) -> None:
         """Asynchronously handles the start of an LLM call.
 
         Delegates logic to [on_llm_start][agent_cover.instrumentation.callbacks.CoverageCallbackHandler.on_llm_start].
         """
-        self.on_llm_start(serialized, prompts, **kwargs)  # Delegate to the synchronous method
+        self.on_llm_start(
+            serialized, prompts, **kwargs
+        )  # Delegate to the synchronous method
 
-    def on_chat_model_start(self, serialized: Dict[str, Any], messages: List[List[Any]], **kwargs: Any) -> None:
+    def on_chat_model_start(
+        self, serialized: Dict[str, Any], messages: List[List[Any]], **kwargs: Any
+    ) -> None:
         """Handles the start of a chat model call.
 
         Iterates through the list of message objects (e.g., `HumanMessage`, `SystemMessage`),
@@ -123,16 +141,24 @@ class CoverageCallbackHandler(BaseCallbackHandler):
         full_text = ""  # Initialize an empty string to store the combined text
         for sublist in messages:  # Iterate through the sublists of messages
             for msg in sublist:  # Iterate through the messages in each sublist
-                if hasattr(msg, "content"):  # Check if the message has a content attribute
-                    full_text += str(msg.content) + " "  # Append the content to the full text
+                if hasattr(
+                    msg, "content"
+                ):  # Check if the message has a content attribute
+                    full_text += (
+                        str(msg.content) + " "
+                    )  # Append the content to the full text
         self._check_raw_strings(full_text)  # Check for raw strings in the combined text
 
-    async def on_chat_model_start_async(self, serialized: Dict[str, Any], messages: List[List[Any]], **kwargs: Any) -> None:
+    async def on_chat_model_start_async(
+        self, serialized: Dict[str, Any], messages: List[List[Any]], **kwargs: Any
+    ) -> None:
         """Asynchronously handles the start of a chat model call.
 
         Delegates logic to [on_chat_model_start][agent_cover.instrumentation.callbacks.CoverageCallbackHandler.on_chat_model_start].
         """
-        self.on_chat_model_start(serialized, messages, **kwargs)  # Delegate to the synchronous method
+        self.on_chat_model_start(
+            serialized, messages, **kwargs
+        )  # Delegate to the synchronous method
 
     def _check_raw_strings(self, text: str) -> None:
         """Internal helper to match text against registered string constants.
@@ -146,13 +172,28 @@ class CoverageCallbackHandler(BaseCallbackHandler):
         """
         if not text:  # If the text is empty, return
             return
-        for key, data in self.registry.definitions.items():  # Iterate through the definitions in the registry
-            if data.get("class") == "StringConstant":  # Check if the definition is a string constant
-                regex = data.get("regex_pattern")  # Get the regex pattern for the string constant
-                if regex and re.search(regex, text, re.DOTALL | re.IGNORECASE):  # Check if the regex matches the text
-                    self.registry.register_execution(key)  # Register the execution of the key
+        for (
+            key,
+            data,
+        ) in (
+            self.registry.definitions.items()
+        ):  # Iterate through the definitions in the registry
+            if (
+                data.get("class") == "StringConstant"
+            ):  # Check if the definition is a string constant
+                regex = data.get(
+                    "regex_pattern"
+                )  # Get the regex pattern for the string constant
+                if regex and re.search(
+                    regex, text, re.DOTALL | re.IGNORECASE
+                ):  # Check if the regex matches the text
+                    self.registry.register_execution(
+                        key
+                    )  # Register the execution of the key
 
-    def on_tool_start(self, serialized: Dict[str, Any], input_str: str, **kwargs: Any) -> None:
+    def on_tool_start(
+        self, serialized: Dict[str, Any], input_str: str, **kwargs: Any
+    ) -> None:
         """Handles the start of a tool call.
 
         Note:
@@ -172,12 +213,16 @@ class CoverageCallbackHandler(BaseCallbackHandler):
             response: The `LLMResult` object from LangChain containing generations.
             **kwargs: Additional arguments.
         """
-        if not response or not response.generations:  # Check if the response or generations are empty
+        if (
+            not response or not response.generations
+        ):  # Check if the response or generations are empty
             return
         for gen_list in response.generations:  # Iterate through the generation lists
             for gen in gen_list:  # Iterate through the generations
                 if gen.text:  # Check if the generation has text
-                    self.analyzer.analyze(gen.text)  # Analyze the generated text using the analyzer
+                    self.analyzer.analyze(
+                        gen.text
+                    )  # Analyze the generated text using the analyzer
 
     async def on_llm_end_async(self, response: Any, **kwargs: Any) -> None:
         """Asynchronously handles the end of an LLM call.
@@ -224,10 +269,10 @@ class GlobalCallbackInstrumentor(BaseInstrumentor):
     """
 
     def __init__(
-        self, 
-        registry: Optional[AgentRegistry] = None, 
-        patch_manager: Optional[PatchManager] = None, 
-        handler_factory: Optional[Callable] = None
+        self,
+        registry: Optional[AgentRegistry] = None,
+        patch_manager: Optional[PatchManager] = None,
+        handler_factory: Optional[Callable] = None,
     ):
         """Initializes the instrumentor.
 
@@ -237,7 +282,9 @@ class GlobalCallbackInstrumentor(BaseInstrumentor):
             handler_factory: Optional factory for dependency injection (testing).
                 If None, defaults to creating a real `CoverageCallbackHandler`.
         """
-        super().__init__(registry=registry, patch_manager=patch_manager)  # Initialize the base class with the provided or default registry
+        super().__init__(
+            registry=registry, patch_manager=patch_manager
+        )  # Initialize the base class with the provided or default registry
 
         # If a handler factory is not provided (e.g., in a test with a mock), use the default factory
         if handler_factory:
@@ -247,6 +294,7 @@ class GlobalCallbackInstrumentor(BaseInstrumentor):
             def _default_factory() -> CoverageCallbackHandler:
                 """Default factory function to create a CoverageCallbackHandler instance."""
                 return CoverageCallbackHandler(registry=self.registry)
+
             self.handler_factory = _default_factory  # Assign the default factory
 
     def instrument(self):
@@ -280,10 +328,19 @@ class GlobalCallbackInstrumentor(BaseInstrumentor):
         Args:
             manager_cls: The CallbackManager or AsyncCallbackManager class to patch.
         """
-        if hasattr(manager_cls, "__init__"):  # Check if the class has an __init__ method
+        if hasattr(
+            manager_cls, "__init__"
+        ):  # Check if the class has an __init__ method
             original_init = manager_cls.__init__  # Get the original __init__ method
 
-            def patched_init(instance, handlers: Optional[List[Any]] = None, tags: Optional[List[str]] = None, inheritable_tags: Optional[List[str]] = None, metadata: Optional[Dict[str, Any]] = None, **kwargs: Any) -> None:
+            def patched_init(
+                instance,
+                handlers: Optional[List[Any]] = None,
+                tags: Optional[List[str]] = None,
+                inheritable_tags: Optional[List[str]] = None,
+                metadata: Optional[Dict[str, Any]] = None,
+                **kwargs: Any,
+            ) -> None:
                 """The patched __init__ method.
 
                 This method is a wrapper around the original __init__ method. It adds the
@@ -298,12 +355,25 @@ class GlobalCallbackInstrumentor(BaseInstrumentor):
                     metadata: Optional metadata for the callback manager.
                     **kwargs: Additional keyword arguments.
                 """
-                if handlers is None:  # If no handlers are provided, create an empty list
+                if (
+                    handlers is None
+                ):  # If no handlers are provided, create an empty list
                     handlers = []
 
                 # Use the injected factory (which can return a Mock) to create the handler
-                handlers.append(self.handler_factory())  # Append the CoverageCallbackHandler to the list of handlers
+                handlers.append(
+                    self.handler_factory()
+                )  # Append the CoverageCallbackHandler to the list of handlers
 
-                original_init(instance, handlers=handlers, tags=tags, inheritable_tags=inheritable_tags, metadata=metadata, **kwargs)  # Call the original __init__ method
+                original_init(
+                    instance,
+                    handlers=handlers,
+                    tags=tags,
+                    inheritable_tags=inheritable_tags,
+                    metadata=metadata,
+                    **kwargs,
+                )  # Call the original __init__ method
 
-            self._safe_patch(manager_cls, "__init__", patched_init)  # Apply the patch using _safe_patch
+            self._safe_patch(
+                manager_cls, "__init__", patched_init
+            )  # Apply the patch using _safe_patch

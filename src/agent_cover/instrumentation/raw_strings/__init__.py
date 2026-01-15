@@ -13,7 +13,7 @@ Since raw strings are not objects, they cannot be patched directly. This module 
 ## ⚠️ Limitations
 
 **Global Scope Only:**
-Currently, this scanner uses runtime introspection (`vars(module)`). Therefore, it **only detects global module-level constants**. 
+Currently, this scanner uses runtime introspection (`vars(module)`). Therefore, it **only detects global module-level constants**.
 Variables defined inside functions (local scope) are invisible to the scanner and will not be tracked.
 
 ## ⚙️ How it works
@@ -26,7 +26,7 @@ Variables defined inside functions (local scope) are invisible to the scanner an
 graph LR
     Source[User Code] -- "PROMPT_X = '...'" --> Scanner[RawStringScanner]
     Scanner -- 1. Generate Regex --> Registry[(AgentRegistry)]
-    
+
     Runtime[LLM Callback] -- 2. Input Text --> Matcher{Regex Match?}
     Registry -- Patterns --> Matcher
     Matcher -- Yes --> Execution[Mark Covered]

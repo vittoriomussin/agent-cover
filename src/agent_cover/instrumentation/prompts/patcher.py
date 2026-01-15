@@ -5,8 +5,6 @@ methods of prompt classes, allowing for the registration of prompt
 instances and their executions within the AgentRegistry.
 """
 
-
-
 import os
 import sys
 from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple
@@ -26,8 +24,8 @@ from agent_cover.registry import (  # Imports for the registry to store coverage
     get_registry,
 )
 from agent_cover.utils import (
-    get_definition_location,  # Utility function to get definition location
     _get_nested_attr,  # Helper for robust attribute access
+    get_definition_location,  # Utility function to get definition location
 )
 
 from .targets import (
@@ -37,6 +35,7 @@ from .targets import (
 
 DEBUG = os.getenv("AGENT_COVER_DEBUG", "0") == "1"  # Debug flag
 
+
 # --- HELPER PER DI ---
 def _default_module_iterator() -> Dict[str, Any]:
     """Provides a default iterator for modules.
@@ -45,6 +44,7 @@ def _default_module_iterator() -> Dict[str, Any]:
         A dictionary where keys are module names and values are the module objects.
     """
     return dict(sys.modules)
+
 
 # --- STRATEGIES SPECIFICHE PER PROMPT ---
 class PromptInitStrategy(WrapperStrategy):
@@ -63,8 +63,10 @@ class PromptInitStrategy(WrapperStrategy):
         wrap(original_init, cls_name): Wraps the original __init__ method.
         _register_prompt_instance(instance, cls_name, kwargs): Registers a prompt instance with the AgentRegistry.
     """
-    def __init__(self, registry: AgentRegistry, 
-                 stack_walker: Optional[Callable] = None):
+
+    def __init__(
+        self, registry: AgentRegistry, stack_walker: Optional[Callable] = None
+    ):
         """Initializes the PromptInitStrategy.
 
         Args:
@@ -75,7 +77,9 @@ class PromptInitStrategy(WrapperStrategy):
         self.registry = registry
         self.stack_walker = stack_walker
 
-    def wrap(self, original_init, cls_name: str, content_attr: Optional[str] = None) -> Callable:
+    def wrap(
+        self, original_init, cls_name: str, content_attr: Optional[str] = None
+    ) -> Callable:
         """Wraps the original __init__ method.
 
         Args:
@@ -86,6 +90,7 @@ class PromptInitStrategy(WrapperStrategy):
         Returns:
             A callable that will replace the original __init__ method.
         """
+
         def patched_init(instance, *args, **kwargs):
             """Patched __init__ method."""
             original_init(instance, *args, **kwargs)
@@ -93,6 +98,7 @@ class PromptInitStrategy(WrapperStrategy):
                 self._register_prompt_instance(instance, cls_name, kwargs, content_attr)
             except Exception:
                 pass
+
         return patched_init
 
     def _register_prompt_instance(self, instance, cls_name, kwargs, content_attr):
@@ -105,8 +111,7 @@ class PromptInitStrategy(WrapperStrategy):
             content_attr: The attribute to check for content.
         """
         raw_id = get_definition_location(
-            registry=self.registry,
-            stack_walker=self.stack_walker
+            registry=self.registry, stack_walker=self.stack_walker
         )
 
         # Uses the configured attribute to find content
@@ -118,11 +123,12 @@ class PromptInitStrategy(WrapperStrategy):
         self.registry.register_definition(
             key=canonical_id,
             kind="PROMPT",
-            metadata={"class": cls_name, "preview": preview}
+            metadata={"class": cls_name, "preview": preview},
         )
 
         # Store the coverage ID on the instance
         object.__setattr__(instance, "_coverage_id", canonical_id)
+
 
 class PromptExecutionStrategy(WrapperStrategy):
     """Strategy for wrapping prompt execution methods (e.g., generate).
@@ -132,6 +138,7 @@ class PromptExecutionStrategy(WrapperStrategy):
     Methods:
         wrap(original_method, ctx_manager): Wraps the original method.
     """
+
     def wrap(self, original_method, ctx_manager: AgentContextManager) -> Callable:
         """Wraps the original method.
 
@@ -142,6 +149,7 @@ class PromptExecutionStrategy(WrapperStrategy):
         Returns:
             A callable that will replace the original method.
         """
+
         def wrapper(instance, *args, **kwargs):
             """The patched method.
 
@@ -154,10 +162,14 @@ class PromptExecutionStrategy(WrapperStrategy):
                 )
 
                 # Register execution
-                get_registry().register_execution(instance._coverage_id) 
+                get_registry().register_execution(instance._coverage_id)
 
-            return original_method(instance, *args, **kwargs) # Call the original method
+            return original_method(
+                instance, *args, **kwargs
+            )  # Call the original method
+
         return wrapper
+
 
 # --- HELPER FUNCTIONS ---
 def _get_prompt_content_for_hashing(obj, kwargs, attr_name=None):
@@ -183,21 +195,22 @@ def _get_prompt_content_for_hashing(obj, kwargs, attr_name=None):
             return str(val)
 
     # 2. Heuristic Fallback (Backward Compatibility)
-    if "template" in kwargs: 
+    if "template" in kwargs:
         return str(kwargs["template"])
-    if hasattr(obj, "template"): 
+    if hasattr(obj, "template"):
         return str(obj.template)
-    
-    if "messages" in kwargs: 
+
+    if "messages" in kwargs:
         return str(kwargs["messages"])
-    if hasattr(obj, "messages"): 
+    if hasattr(obj, "messages"):
         return str(obj.messages)
-        
+
     # LlamaIndex fallback
     if hasattr(obj, "message_templates"):
         return str(obj.message_templates)
 
     return str(kwargs)
+
 
 def _get_preview_from_content(content):
     """Gets a preview of the prompt content.
@@ -208,14 +221,15 @@ def _get_preview_from_content(content):
     Returns:
         A preview of the prompt content (first 50 characters).
     """
-    clean = content.replace('\n', ' ').replace('\r', '')
+    clean = content.replace("\n", " ").replace("\r", "")
     return clean[:50]
+
 
 # --- STATIC SCANNER FUNCTION ---
 def register_existing_prompts(
     registry: Optional[AgentRegistry] = None,
     root_path: Optional[str] = None,
-    module_iterator: Optional[Callable] = None
+    module_iterator: Optional[Callable] = None,
 ):
     """Registers existing prompts by scanning modules.
 
@@ -226,17 +240,17 @@ def register_existing_prompts(
         root_path: The root path to search for modules.
         module_iterator: A callable to iterate through modules.
     """
-    if registry is None: 
+    if registry is None:
         registry = get_registry()
-    if root_path is None: 
+    if root_path is None:
         root_path = os.getcwd()
-    if module_iterator is None: 
+    if module_iterator is None:
         module_iterator = _default_module_iterator
 
     modules_snapshot = module_iterator()
 
     for mod_name, mod in modules_snapshot.items():
-        if not hasattr(mod, "__file__") or not mod.__file__: 
+        if not hasattr(mod, "__file__") or not mod.__file__:
             continue
 
         try:
@@ -246,11 +260,9 @@ def register_existing_prompts(
                 continue
 
             for name, val in list(vars(mod).items()):
-                if (
-                    not isinstance(val, type) 
-                    and (hasattr(val, "template") or hasattr(val, "messages"))
+                if not isinstance(val, type) and (
+                    hasattr(val, "template") or hasattr(val, "messages")
                 ):
-
                     content = ""
                     # Note: Static scanning relies on common attribute names as we don't have
                     # the target config here easily without a class lookup map.
@@ -265,7 +277,7 @@ def register_existing_prompts(
 
                         try:
                             object.__setattr__(val, "_coverage_id", canonical_id)
-                        except Exception: 
+                        except Exception:
                             pass
 
                         if canonical_id not in registry.definitions:
@@ -274,20 +286,23 @@ def register_existing_prompts(
                                 kind="PROMPT",
                                 metadata={
                                     "class": val.__class__.__name__,
-                                    "preview": content[:50].replace('\n', ' '),
+                                    "preview": content[:50].replace("\n", " "),
                                     "file_path": mod_file,
-                                    "variable_name": name
-                                }
+                                    "variable_name": name,
+                                },
                             )
-                            if DEBUG: 
-                                print(f"[AgentCover] Discovered static prompt: {name} in {mod_name}")
+                            if DEBUG:
+                                print(
+                                    f"[AgentCover] Discovered static prompt: {name} in {mod_name}"
+                                )
 
         except Exception as e:
-            if DEBUG: 
+            if DEBUG:
                 print(f"[AgentCover] Error scanning module {mod_name}: {e}")
 
 
 # --- INSTRUMENTOR ---
+
 
 def _default_targets_provider() -> List[Tuple[str, str, List[str]]]:
     """Provides the default targets for instrumentation.
@@ -297,6 +312,7 @@ def _default_targets_provider() -> List[Tuple[str, str, List[str]]]:
         a list of methods to instrument.
     """
     return get_prompt_targets()
+
 
 class PromptInstrumentor(BaseInstrumentor):
     """Instruments prompt classes to track their definition and runtime usage.
@@ -321,18 +337,20 @@ class PromptInstrumentor(BaseInstrumentor):
         prompt.format(name="World")
         ```
     """
-    def __init__(self,
-                 registry: Optional[AgentRegistry] = None,
-                 context_manager: Optional[AgentContextManager] = None,
-                 patch_manager: Optional[PatchManager] = None,
-                 module_iterator: Optional[Callable[[], Dict[str, Any]]] = None,
-                 importer_func: Optional[Callable[[str], Any]] = None,
-                 targets_provider: Optional[Callable[[], List[Tuple]]] = None,
-                 # Strategies injection
-                 init_strategy: Optional[PromptInitStrategy] = None,
-                 exec_strategy: Optional[PromptExecutionStrategy] = None,
-                 stack_walker: Optional[Callable[[Any], Iterator[Any]]] = None
-                 ):
+
+    def __init__(
+        self,
+        registry: Optional[AgentRegistry] = None,
+        context_manager: Optional[AgentContextManager] = None,
+        patch_manager: Optional[PatchManager] = None,
+        module_iterator: Optional[Callable[[], Dict[str, Any]]] = None,
+        importer_func: Optional[Callable[[str], Any]] = None,
+        targets_provider: Optional[Callable[[], List[Tuple]]] = None,
+        # Strategies injection
+        init_strategy: Optional[PromptInitStrategy] = None,
+        exec_strategy: Optional[PromptExecutionStrategy] = None,
+        stack_walker: Optional[Callable[[Any], Iterator[Any]]] = None,
+    ):
         """Initializes the PromptInstrumentor.
 
         Args:
@@ -344,15 +362,19 @@ class PromptInstrumentor(BaseInstrumentor):
             targets_provider: A callable to provide instrumentation targets.
             init_strategy: The strategy for wrapping the __init__ method.
             exec_strategy: The strategy for wrapping execution methods.
-            stack_walker:  A callable used to walk the stack and 
+            stack_walker:  A callable used to walk the stack and
             identify the prompt's definition location.
         """
-        super().__init__(registry, context_manager, patch_manager, module_iterator, importer_func)
+        super().__init__(
+            registry, context_manager, patch_manager, module_iterator, importer_func
+        )
         self.targets_provider = targets_provider or _default_targets_provider
         self.stack_walker = stack_walker
 
         # Passiamo lo stack walker alla strategia
-        self.init_strategy = init_strategy or PromptInitStrategy(self.registry, stack_walker=self.stack_walker)
+        self.init_strategy = init_strategy or PromptInitStrategy(
+            self.registry, stack_walker=self.stack_walker
+        )
         self.exec_strategy = exec_strategy or PromptExecutionStrategy()
 
     def instrument(self):
@@ -361,7 +383,7 @@ class PromptInstrumentor(BaseInstrumentor):
         This method retrieves the targets, iterates through the modules, and applies
         the appropriate strategies to patch the prompt classes.
         """
-        if self.is_instrumented: 
+        if self.is_instrumented:
             return
 
         raw_targets = self.targets_provider()
@@ -375,7 +397,7 @@ class PromptInstrumentor(BaseInstrumentor):
             mod_name = target.module
             cls_name = target.class_name
             methods_to_patch = target.methods
-            
+
             # Read content attribute from config
             content_attr = target.params.get("content_attribute")
 
@@ -384,9 +406,9 @@ class PromptInstrumentor(BaseInstrumentor):
                     try:
                         self.importer(mod_name)
                         modules_snapshot = self.module_iterator()
-                    except ImportError: 
+                    except ImportError:
                         continue
-                    except Exception: 
+                    except Exception:
                         continue
 
                 if mod_name in modules_snapshot:
@@ -397,16 +419,20 @@ class PromptInstrumentor(BaseInstrumentor):
                     if cls:
                         # Pass content_attr to the patching method
                         self._patch_prompt_class(cls, methods_to_patch, content_attr)
-                        if DEBUG: 
-                            print(f"[AgentCover] Patched Prompt: {cls_name} (content_attr={content_attr})")
+                        if DEBUG:
+                            print(
+                                f"[AgentCover] Patched Prompt: {cls_name} (content_attr={content_attr})"
+                            )
 
             except Exception as e:
-                if DEBUG: 
+                if DEBUG:
                     print(f"[AgentCover] Error patching {cls_name}: {e}")
 
         self.is_instrumented = True
 
-    def _patch_prompt_class(self, cls, methods_to_patch: List[str], content_attr: str = None):
+    def _patch_prompt_class(
+        self, cls, methods_to_patch: List[str], content_attr: str = None
+    ):
         """Patches a prompt class.
 
         This method applies the instrumentation strategies to the __init__ and
@@ -420,14 +446,19 @@ class PromptInstrumentor(BaseInstrumentor):
         if hasattr(cls, "__init__"):
             original_init = cls.__init__
             # Pass content_attr to the strategy wrapper
-            wrapper_init = self.init_strategy.wrap(original_init, cls.__name__, content_attr)
+            wrapper_init = self.init_strategy.wrap(
+                original_init, cls.__name__, content_attr
+            )
             self._safe_patch(cls, "__init__", wrapper_init)
 
         for method_name in methods_to_patch:
             if hasattr(cls, method_name):
                 original_method = getattr(cls, method_name)
-                wrapper_method = self.exec_strategy.wrap(original_method, self.context_manager)
+                wrapper_method = self.exec_strategy.wrap(
+                    original_method, self.context_manager
+                )
                 self._safe_patch(cls, method_name, wrapper_method)
+
 
 # --- Backward Compatibility ---
 def instrument_prompts(registry=None):

@@ -19,13 +19,13 @@ It applies a dual-patching strategy:
 ```mermaid
 graph TD
     App[Agent Runtime] -->|Calls Tool| ToolWrapper
-    
+
     subgraph "Tool Instrumentation"
         ToolWrapper{Context Active?}
         ToolWrapper -- Yes --> Reg[Register Execution]
         ToolWrapper -- No --> Ignore[Ignore Call]
     end
-    
+
     Reg --> Registry[(AgentRegistry)]
 
 ```

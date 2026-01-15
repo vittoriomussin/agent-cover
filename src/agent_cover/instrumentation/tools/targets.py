@@ -5,6 +5,7 @@ for instrumentation purposes.  It defines the structure of the
 target definitions, including the module, class name, and methods
 to be instrumented.
 """
+
 from agent_cover.instrumentation.definitions import TargetList
 
 SUPPORTED_TOOLS: TargetList = [
@@ -12,24 +13,23 @@ SUPPORTED_TOOLS: TargetList = [
     {
         "module": "langchain_core.tools",
         "class_name": "BaseTool",
-        "methods": ["invoke", "ainvoke", "run", "arun"]
+        "methods": ["invoke", "ainvoke", "run", "arun"],
     },
     {
         "module": "langchain.tools",
         "class_name": "BaseTool",
-        "methods": ["invoke", "run"]
+        "methods": ["invoke", "run"],
     },
     {
         "module": "langchain_core.tools",
         "class_name": "StructuredTool",
-        "methods": ["_run", "_arun"]
+        "methods": ["_run", "_arun"],
     },
     {
         "module": "langchain.tools",
         "class_name": "StructuredTool",
-        "methods": ["_run", "_arun"]
+        "methods": ["_run", "_arun"],
     },
-    
     # --- LLAMA INDEX (Modern v0.10+) ---
     # Path: llama_index.core...
     {
@@ -54,7 +54,6 @@ SUPPORTED_TOOLS: TargetList = [
         "class_name": "BaseTool",
         "methods": ["__call__", "call", "acall"],
     },
-
     # --- LLAMA INDEX (Legacy v0.9.x) ---
     # Path: llama_index.tools...
     {
@@ -78,8 +77,9 @@ SUPPORTED_TOOLS: TargetList = [
         "module": "llama_index.tools.types",
         "class_name": "BaseTool",
         "methods": ["__call__", "call", "acall"],
-    }
+    },
 ]
+
 
 def get_tool_targets() -> TargetList:
     """Returns the list of supported tools.

@@ -69,7 +69,7 @@ class AgentRegistry:
         self.definitions: Dict[str, Dict[str, Any]] = {}
         self.executions: Set[str] = set()
         self.decision_hits: Dict[str, Set[str]] = defaultdict(set)
-        
+
         # Maps for ensuring uniqueness of items.
         self.counters: Dict[str, int] = {}
         self.instruction_map: Dict[Tuple, str] = {}
@@ -115,7 +115,7 @@ class AgentRegistry:
     def get_canonical_id(self, content_str: str, current_id: str) -> str:
         """Retrieves or registers a canonical ID for a given content string.
 
-        This method is essential for mapping runtime objects (which might not have 
+        This method is essential for mapping runtime objects (which might not have
         filename info) back to statically scanned files based on content hashing.
 
         Args:
@@ -129,7 +129,7 @@ class AgentRegistry:
         content_hash = hashlib.md5(content_str.encode("utf-8")).hexdigest()
         if content_hash in self.content_map:
             return self.content_map[content_hash]
-        
+
         self.content_map[content_hash] = current_id
         return current_id
 
@@ -147,11 +147,8 @@ class AgentRegistry:
             kind: The type/kind of the definition (e.g., "PROMPT", "TOOL").
             metadata: A dictionary containing the metadata for the definition.
         """
-        new_data = {
-            "type": kind,
-            **metadata
-        }
-        
+        new_data = {"type": kind, **metadata}
+
         if key in self.definitions:
             self.definitions[key].update(new_data)
         else:
@@ -184,6 +181,7 @@ class AgentRegistry:
 # Global instance of the AgentRegistry.
 _global_registry = AgentRegistry()
 
+
 def get_registry() -> AgentRegistry:
     """Retrieves the global AgentRegistry instance.
 
@@ -194,6 +192,7 @@ def get_registry() -> AgentRegistry:
         The global AgentRegistry instance.
     """
     return _global_registry
+
 
 # Alias for easy access to the global registry instance.
 registry = _global_registry

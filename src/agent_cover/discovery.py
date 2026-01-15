@@ -28,7 +28,7 @@ graph LR
     FS[File System] --> Walker[Discovery Walker]
     Walker -->|Found .py| Importer[Safe Importer]
     Importer -->|Load| Mem[sys.modules]
-    
+
     Mem -.->|Inspect| Scanners[Static Scanners]
     Mem -.->|Patch| Patchers[Instrumentors]
 
@@ -47,6 +47,7 @@ from typing import Callable, Iterator, List, Optional, Tuple
 # Flag to enable debug logging, controlled by the environment variable.
 DEBUG = os.getenv("AGENT_COVER_DEBUG", "0") == "1"
 
+
 # --- DEFAULT IO WRAPPERS ---
 def _default_walker(path: str) -> Iterator[Tuple[str, List[str], List[str]]]:
     """Default wrapper for `os.walk`.
@@ -64,6 +65,7 @@ def _default_walker(path: str) -> Iterator[Tuple[str, List[str], List[str]]]:
             and a list of file names within the current directory.
     """
     return os.walk(path)
+
 
 def _default_importer(mod_name: str, file_path: str) -> bool:
     """Default module importer using `importlib`.
@@ -90,10 +92,11 @@ def _default_importer(mod_name: str, file_path: str) -> bool:
             print(f"[AgentCover] Skip import {file_path}: {e}")
     return False
 
+
 def discover_repository_modules(
     root_path: Optional[str] = None,
-    walker_func: Optional[Callable] = None,   # <--- INJECTION FILE SYSTEM WALKER
-    importer_func: Optional[Callable] = None  # <--- INJECTION MODULE IMPORTER
+    walker_func: Optional[Callable] = None,  # <--- INJECTION FILE SYSTEM WALKER
+    importer_func: Optional[Callable] = None,  # <--- INJECTION MODULE IMPORTER
 ):
     """Recursively explores a directory to find Python files and force their import.
 
@@ -112,18 +115,27 @@ def discover_repository_modules(
         root_path = os.getcwd()
 
     # Setup Defaults
-    if walker_func is None: 
+    if walker_func is None:
         walker_func = _default_walker
-    if importer_func is None: 
+    if importer_func is None:
         importer_func = _default_importer
 
     if DEBUG:
         print(f"[AgentCover] Starting module discovery in: {root_path}")
 
     IGNORE_DIRS = {
-        ".git", ".venv", "venv", "env", "__pycache__",
-        ".pytest_cache", ".idea", ".vscode", "site-packages",
-        "dist", "build", "node_modules"
+        ".git",
+        ".venv",
+        "venv",
+        "env",
+        "__pycache__",
+        ".pytest_cache",
+        ".idea",
+        ".vscode",
+        "site-packages",
+        "dist",
+        "build",
+        "node_modules",
     }
 
     discovered_count = 0
@@ -134,12 +146,12 @@ def discover_repository_modules(
         dirs[:] = [d for d in dirs if d not in IGNORE_DIRS]
 
         for file in files:
-            if file.endswith('.py') and file != '__init__.py':
+            if file.endswith(".py") and file != "__init__.py":
                 full_path = os.path.join(root, file)
 
                 try:
                     rel_path = os.path.relpath(full_path, root_path)
-                    mod_name = os.path.splitext(rel_path)[0].replace(os.path.sep, '.')
+                    mod_name = os.path.splitext(rel_path)[0].replace(os.path.sep, ".")
 
                     # Avoid re-importing if already present in sys.modules
                     # (Note: in tests sys.modules can be mocked externally)
@@ -156,4 +168,6 @@ def discover_repository_modules(
                     continue
 
     if DEBUG:
-        print(f"[AgentCover] Discovery finished. Forced import of {discovered_count} new modules.")
+        print(
+            f"[AgentCover] Discovery finished. Forced import of {discovered_count} new modules."
+        )

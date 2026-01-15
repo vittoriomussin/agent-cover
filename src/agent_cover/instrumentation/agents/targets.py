@@ -3,6 +3,7 @@
 It specifies the modules, classes, and methods that AgentCover should
 instrument to track agent execution.
 """
+
 from agent_cover.instrumentation.definitions import TargetList
 
 STRATEGY_SYNC = "sync"
@@ -33,7 +34,6 @@ SUPPORTED_AGENTS: TargetList = [
             "invoke": STRATEGY_SYNC,
         },
     },
-    
     # --- LLAMA INDEX (Modern v0.10+) ---
     {
         "module": "llama_index.core.agent",
@@ -43,7 +43,6 @@ SUPPORTED_AGENTS: TargetList = [
             "achat": STRATEGY_ASYNC,
         },
     },
-    
     # --- LLAMA INDEX (Legacy v0.9.x) ---
     {
         "module": "llama_index.agent",
@@ -63,12 +62,13 @@ SUPPORTED_AGENTS: TargetList = [
     },
 ]
 
+
 def get_agent_targets() -> TargetList:
     """Returns the list of supported agent targets.
 
     This function provides access to the list of agent targets that
     AgentCover will instrument.
-    
+
     Returns:
         A list of dictionaries, where each dictionary represents an
         agent target.

@@ -39,8 +39,8 @@ tr:hover { background: #fbfbfb; }
 .tag.miss { background: #ffebee; border-color: #ffcdd2; color: #c62828; text-decoration: line-through; opacity: 0.8; }
 .preview { color: #888; font-style: italic; font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 400px; display:inline-block; vertical-align:middle;}
 .summary-card { padding: 15px; background: white; border: 1px solid #ddd; margin-bottom: 20px; border-radius: 4px; }
-.card-prompt { border-left: 5px solid #9c27b0; } 
-.card-decision { border-left: 5px solid #2196F3; } 
+.card-prompt { border-left: 5px solid #9c27b0; }
+.card-decision { border-left: 5px solid #2196F3; }
 """
 
 
@@ -108,9 +108,7 @@ def generate_html_report(
     # --- HTML GENERATION ---
 
     # A. PROMPT SECTION
-    prompts_html, prompts_summary = _render_file_table(
-        prompts, executions, "Prompts"
-    )
+    prompts_html, prompts_summary = _render_file_table(prompts, executions, "Prompts")
 
     # B. DECISION SECTION
     yaml_html = ""
@@ -118,11 +116,7 @@ def generate_html_report(
     if decision_config and decision_config.decisions:
         rows = ""
         for dec in decision_config.decisions:
-            hits = (
-                decision_hits.get(dec.id, set())
-                if decision_hits
-                else set()
-            )
+            hits = decision_hits.get(dec.id, set()) if decision_hits else set()
 
             val_html = ""
             covered_count = 0
@@ -141,9 +135,7 @@ def generate_html_report(
                 if dec.expected_values
                 else 0
             )
-            color = (
-                "green" if row_pct == 100 else "orange" if row_pct > 50 else "red"
-            )
+            color = "green" if row_pct == 100 else "orange" if row_pct > 50 else "red"
 
             rows += f"""
             <tr>
@@ -173,9 +165,7 @@ def generate_html_report(
         """
 
     # B2. Tools Code Table
-    tools_html, tools_summary = _render_file_table(
-        tools, executions, "Internal Tools"
-    )
+    tools_html, tools_summary = _render_file_table(tools, executions, "Internal Tools")
 
     # B3. Unified Decision Summary
     tot_dec = yaml_stats["total"] + tools_summary["total"]
@@ -184,11 +174,11 @@ def generate_html_report(
 
     decision_summary_card = f"""
     <div class="summary-card card-decision">
-        <strong>🧭 Decision Coverage:</strong> 
-        <span class="badge {'green' if dec_pct > 80 else 'red'}">{dec_pct:.1f}%</span>
+        <strong>🧭 Decision Coverage:</strong>
+        <span class="badge {"green" if dec_pct > 80 else "red"}">{dec_pct:.1f}%</span>
         <span style="margin-left: 20px; color:#666;">
-            (Business Logic: {yaml_stats['covered']}/{yaml_stats['total']} items) + 
-            (Internal Tools: {tools_summary['executed']}/{tools_summary['total']} calls)
+            (Business Logic: {yaml_stats["covered"]}/{yaml_stats["total"]} items) +
+            (Internal Tools: {tools_summary["executed"]}/{tools_summary["total"]} calls)
         </span>
     </div>
     """
@@ -200,10 +190,10 @@ def generate_html_report(
     )
     prompt_summary_card = f"""
     <div class="summary-card card-prompt">
-        <strong>📝 Prompt Coverage:</strong> 
-        <span class="badge {'green' if prompt_pct > 80 else 'red'}">{prompt_pct:.1f}%</span>
+        <strong>📝 Prompt Coverage:</strong>
+        <span class="badge {"green" if prompt_pct > 80 else "red"}">{prompt_pct:.1f}%</span>
         <span style="margin-left: 20px; color:#666;">
-            {prompts_summary['executed']} / {prompts_summary['total']} items covered
+            {prompts_summary["executed"]} / {prompts_summary["total"]} items covered
         </span>
     </div>
     """
@@ -220,18 +210,18 @@ def generate_html_report(
     <body>
         <h1>🛡️ Agent Coverage Report</h1>
         <div class="meta">Generated on {time_str}</div>
-        
+
         {prompt_summary_card}
         {decision_summary_card}
-        
+
         <h2>📝 Prompt Details</h2>
-        {prompts_html if prompts_summary['total'] > 0 else "<p>No prompts detected.</p>"}
-        
+        {prompts_html if prompts_summary["total"] > 0 else "<p>No prompts detected.</p>"}
+
         <h2>🧭 Decision Details</h2>
         {yaml_html}
-        {tools_html if tools_summary['total'] > 0 else ""}
-        
-        { "<p>No decisions or tools detected.</p>" if (not yaml_html and tools_summary['total'] == 0) else "" }
+        {tools_html if tools_summary["total"] > 0 else ""}
+
+        {"<p>No decisions or tools detected.</p>" if (not yaml_html and tools_summary["total"] == 0) else ""}
 
     </body>
     </html>

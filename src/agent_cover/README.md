@@ -116,7 +116,7 @@ decisions:
       - "SALES"
       - "SUPPORT"
       - "REFUND"
-      
+
   - id: "sentiment_analysis"
     target_field: "sentiment"
     expected_values: ["POSITIVE", "NEGATIVE", "NEUTRAL"]

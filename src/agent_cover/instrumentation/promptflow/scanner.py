@@ -23,6 +23,7 @@ DEBUG = os.getenv("AGENT_COVER_DEBUG", "0") == "1"
 
 # --- DEFAULT IO HELPERS ---
 
+
 def _default_walker(path: str) -> Iterator[Tuple[str, List[str], List[str]]]:
     """Default file system walker using os.walk.
 
@@ -54,8 +55,8 @@ def _default_file_reader(path: str) -> str:
 def scan_promptflow_definitions(
     root_path: Optional[str] = None,
     registry: Optional[AgentRegistry] = None,
-    walker_func: Optional[Callable] = None,     # <--- FS WALKER INJECTION
-    file_reader: Optional[Callable] = None      # <--- FILE READER INJECTION
+    walker_func: Optional[Callable] = None,  # <--- FS WALKER INJECTION
+    file_reader: Optional[Callable] = None,  # <--- FILE READER INJECTION
 ):
     """Scans for PromptFlow YAML files.
 
@@ -124,18 +125,33 @@ def _process_dag_file(dag_path: str, registry: AgentRegistry, file_reader: Calla
     for node in nodes:
         node_type = node.get("type")
         if node_type in ("prompt", "llm"):
-            source_file = node.get("source", {}).get("path") if isinstance(node.get("source"), dict) else node.get("source")
+            source_file = (
+                node.get("source", {}).get("path")
+                if isinstance(node.get("source"), dict)
+                else node.get("source")
+            )
 
-            if source_file and isinstance(source_file, str) and (source_file.endswith(".jinja2") or source_file.endswith(".j2")):
+            if (
+                source_file
+                and isinstance(source_file, str)
+                and (source_file.endswith(".jinja2") or source_file.endswith(".j2"))
+            ):
                 # NOTE: here we build absolute paths; if using a mock walker ensure paths are consistent
                 abs_jinja_path = os.path.abspath(os.path.join(base_dir, source_file))
 
                 # Here we perform a "lazy" existence check: try to read it with the reader.
                 # If the reader fails, assume the file does not exist.
-                _register_jinja_file(abs_jinja_path, node.get("name", "unknown_node"), registry, file_reader)
+                _register_jinja_file(
+                    abs_jinja_path,
+                    node.get("name", "unknown_node"),
+                    registry,
+                    file_reader,
+                )
 
 
-def _register_jinja_file(filepath: str, node_name: str, registry: AgentRegistry, file_reader: Callable):
+def _register_jinja_file(
+    filepath: str, node_name: str, registry: AgentRegistry, file_reader: Callable
+):
     """Registers a specific Jinja2 file content into the registry.
 
     Args:
@@ -153,7 +169,7 @@ def _register_jinja_file(filepath: str, node_name: str, registry: AgentRegistry,
         # Map content hash -> File ID
         registry.register_content_map(content, canonical_id)
 
-        preview = content.strip().replace('\n', ' ')[:50]
+        preview = content.strip().replace("\n", " ")[:50]
 
         registry.register_definition(
             key=canonical_id,
@@ -163,8 +179,8 @@ def _register_jinja_file(filepath: str, node_name: str, registry: AgentRegistry,
                 "preview": preview,
                 "tool_name": node_name,
                 "file_path": filepath,
-                "line_number": 1
-            }
+                "line_number": 1,
+            },
         )
         if DEBUG:
             print(f"[AgentCover] Registered PromptFlow template: {filepath}")

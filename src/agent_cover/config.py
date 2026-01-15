@@ -27,6 +27,7 @@ import yaml
 
 logger = logging.getLogger(__name__)
 
+
 @dataclass
 class DecisionConfig:
     """Represents a configuration for a specific decision within the agent.
@@ -58,12 +59,16 @@ class DecisionConfig:
               - TECH_SUPPORT
         ```
     """
+
     id: str
     description: str
     target_field: str  # The JSON field to search for (e.g., "intent")
-    expected_values: List[str]  # The values we expect to see (e.g., ["SALES", "SUPPORT"])
+    expected_values: List[
+        str
+    ]  # The values we expect to see (e.g., ["SALES", "SUPPORT"])
     file_path: Optional[str] = None
     line_number: Optional[int] = 0
+
 
 @dataclass
 class AgentCoverConfig:
@@ -77,12 +82,15 @@ class AgentCoverConfig:
     Attributes:
         decisions (List[DecisionConfig]): A list of decision rules to enforce.
     """
+
     decisions: List[DecisionConfig] = field(default_factory=list)
+
 
 # Global singleton
 _config: Optional[AgentCoverConfig] = None
 
 # --- DEFAULT IO HELPERS ---
+
 
 def _default_file_reader(path: str) -> Dict[str, Any]:
     """Default file reader function.
@@ -102,6 +110,7 @@ def _default_file_reader(path: str) -> Dict[str, Any]:
             return yaml.safe_load(f) or {}
     return {}
 
+
 def parse_config_from_dict(data: Dict[str, Any]) -> AgentCoverConfig:
     """Parses configuration data from a dictionary.
 
@@ -116,17 +125,19 @@ def parse_config_from_dict(data: Dict[str, Any]) -> AgentCoverConfig:
     """
     decisions = []
     for d in data.get("decisions", []):
-        decisions.append(DecisionConfig(
-            id=d.get("id"),
-            description=d.get("description", ""),
-            target_field=d.get("target_field"),
-            expected_values=d.get("expected_values", [])
-        ))
+        decisions.append(
+            DecisionConfig(
+                id=d.get("id"),
+                description=d.get("description", ""),
+                target_field=d.get("target_field"),
+                expected_values=d.get("expected_values", []),
+            )
+        )
     return AgentCoverConfig(decisions=decisions)
 
+
 def load_config(
-    root_path: str,
-    reader_func: Optional[Callable[[str], Dict[str, Any]]] = None
+    root_path: str, reader_func: Optional[Callable[[str], Dict[str, Any]]] = None
 ) -> AgentCoverConfig:
     """Loads the configuration from the file system.
 
@@ -158,13 +169,16 @@ def load_config(
         new_config = parse_config_from_dict(data)
 
         if new_config.decisions:
-            logger.info(f"Loaded configuration with {len(new_config.decisions)} decision paths.")
+            logger.info(
+                f"Loaded configuration with {len(new_config.decisions)} decision paths."
+            )
 
     except Exception as e:
         logger.warning(f"Error loading config: {e}")
 
     _config = new_config
     return new_config
+
 
 def get_config() -> AgentCoverConfig:
     """Retrieves the global AgentCoverConfig instance.

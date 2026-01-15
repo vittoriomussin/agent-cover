@@ -15,7 +15,7 @@ decisions:
       - "PENDING"
       - "SHIPPED"
       - "CANCELLED"
-      
+
   - id: "SentimentAnalysis"
     target_field: "sentiment"
     expected_values: ["POSITIVE", "NEGATIVE", "NEUTRAL"]

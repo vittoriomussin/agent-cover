@@ -34,7 +34,7 @@ DEFAULT_STRATEGIES = {
     STRATEGY_SYNC: SyncContextWrapper(),
     STRATEGY_ASYNC: AsyncContextWrapper(),
     STRATEGY_SYNC_GEN: SyncGenContextWrapper(),
-    STRATEGY_ASYNC_GEN: AsyncGenContextWrapper()
+    STRATEGY_ASYNC_GEN: AsyncGenContextWrapper(),
 }
 
 
@@ -72,7 +72,7 @@ class AgentInstrumentor(BaseInstrumentor):
         module_iterator: Optional[Callable[[], Dict[str, Any]]] = None,
         importer_func: Optional[Callable[[str], Any]] = None,
         targets_provider: Optional[Callable[[], List[Tuple]]] = None,
-        strategies: Optional[Dict[str, WrapperStrategy]] = None
+        strategies: Optional[Dict[str, WrapperStrategy]] = None,
     ):
         """Initializes the AgentInstrumentor.
 

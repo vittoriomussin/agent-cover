@@ -15,9 +15,10 @@ from agent_cover.instrumentation.tools.patcher import ToolInstrumentor
 # 1. NESTED AGENTS SCENARIO
 # ==========================================
 
+
 def test_nested_agents_maintain_context_stack(clean_registry):
     """Scenario: Supervisor Agent calls Worker Agent calls Tool.
-    
+
     Flow:
         1. Supervisor Starts (Context: Active, Token 1)
         2. Worker Starts (Context: Active, Token 2)
@@ -26,7 +27,7 @@ def test_nested_agents_maintain_context_stack(clean_registry):
         5. Supervisor continues...
         6. Supervisor Ends (Restores Token 0 -> Context Inactive)
     """
-    
+
     # 1. Setup Classes
     class WorkerAgent:
         def invoke(self, tool):
@@ -39,12 +40,16 @@ def test_nested_agents_maintain_context_stack(clean_registry):
 
     class MyTool:
         name = "deep_tool"
-        def run(self, q): return "done"
+
+        def run(self, q):
+            return "done"
 
     # 2. Mock Modules
     mock_modules = {
-        "agents": type("mod", (), {"Worker": WorkerAgent, "Supervisor": SupervisorAgent}),
-        "tools": type("mod", (), {"MyTool": MyTool})
+        "agents": type(
+            "mod", (), {"Worker": WorkerAgent, "Supervisor": SupervisorAgent}
+        ),
+        "tools": type("mod", (), {"MyTool": MyTool}),
     }
 
     # 3. Instrument Everything
@@ -53,15 +58,21 @@ def test_nested_agents_maintain_context_stack(clean_registry):
         registry=clean_registry,
         module_iterator=lambda: mock_modules,
         targets_provider=lambda: [
-            {"module": "agents", "class_name": "Supervisor", "methods": {"invoke": "sync"}},
-            {"module": "agents", "class_name": "Worker", "methods": {"invoke": "sync"}}
-        ]
+            {
+                "module": "agents",
+                "class_name": "Supervisor",
+                "methods": {"invoke": "sync"},
+            },
+            {"module": "agents", "class_name": "Worker", "methods": {"invoke": "sync"}},
+        ],
     ).instrument()
 
     ToolInstrumentor(
         registry=clean_registry,
         module_iterator=lambda: mock_modules,
-        targets_provider=lambda: [{"module": "tools", "class_name": "MyTool", "methods": ["run"]}]
+        targets_provider=lambda: [
+            {"module": "tools", "class_name": "MyTool", "methods": ["run"]}
+        ],
     ).instrument()
 
     # 4. Execute
@@ -70,7 +81,7 @@ def test_nested_agents_maintain_context_stack(clean_registry):
     tool = MyTool()
 
     assert is_in_agent_context() is False
-    
+
     # Run the chain
     sup.invoke(worker, tool)
 
