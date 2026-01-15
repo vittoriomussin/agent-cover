@@ -49,7 +49,7 @@ def test_pytest_plugin_end_to_end(pytester):
     # 3. Lancia pytest con i flag del plugin
     # Nota: Poiché stiamo testando il plugin stesso, dobbiamo assicurarci che sia caricato.
     # Spesso basta installare il pacchetto in editable mode, oppure passarlo via path.
-    result = pytester.runpytest("--prompt-cov", "--prompt-cov-json=report.json")
+    result = pytester.runpytest("--agent-cov", "--agent-cov-json=report.json")
 
     # 4. Verifica che i test siano passati
     result.assert_outcomes(passed=1)
@@ -75,13 +75,13 @@ def mock_pytest_config():
 
     # Default options behavior
     options = {
-        "--prompt-cov": True,
-        "--prompt-source-dir": ".",
+        "--agent-cov": True,
+        "--agent-source-dir": ".",
         "--prompt-prefixes": "MY_PREFIX_",
         "--prompt-suffixes": "_SUFFIX",
-        "--prompt-cov-json": "coverage.json",
-        "--prompt-cov-xml": "coverage.xml",
-        "--prompt-cov-html": "html_report",
+        "--agent-cov-json": "coverage.json",
+        "--agent-cov-xml": "coverage.xml",
+        "--agent-cov-html": "html_report",
     }
 
     def getoption(name, default=None):
@@ -114,7 +114,7 @@ def test_unit_configure_hook_initializes_manager(mock_pytest_config):
 
 
 def test_unit_configure_hook_disabled(mock_pytest_config):
-    """Verifies early exit if --prompt-cov is not set."""
+    """Verifies early exit if --agent-cov is not set."""
     mock_pytest_config.getoption.side_effect = lambda x, default=None: False
 
     with patch("agent_cover.plugin.AgentCoverage") as MockManager:
@@ -214,10 +214,10 @@ def test_e2e_plugin_generates_files(pytester):
 
     # 3. Run Pytest with all plugin flags
     result = pytester.runpytest(
-        "--prompt-cov",
-        "--prompt-cov-json=report.json",
-        "--prompt-cov-xml=coverage.xml",
-        "--prompt-cov-html=html_report",
+        "--agent-cov",
+        "--agent-cov-json=report.json",
+        "--agent-cov-xml=coverage.xml",
+        "--agent-cov-html=html_report",
         "-v",
     )
 
