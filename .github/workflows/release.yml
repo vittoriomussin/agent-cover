@@ -3,49 +3,21 @@ name: Release Pipeline
 on:
   push:
     branches:
-      - main      # Rilascio su TestPyPI ad ogni merge su main
+      - main      # Rilascio DEV su TestPyPI ad ogni merge su main
     tags:
-      - "v*"      # Rilascio su PyPI Ufficiale solo coi tag
+      - "v*"      # Rilascio STABILE su PyPI Ufficiale solo coi tag
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build Distribution
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v4
-    
-    # IMPORTANTE: Fetch dei tag per avere la versione corretta se usi setuptools_scm
-    - name: Fetch tags
-      run: git fetch --prune --unshallow --tags
-
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: "3.12"
-
-    - name: Install build
-      run: python3 -m pip install build --user
-
-    - name: Build binary wheel and source tarball
-      run: python3 -m build
-
-    - name: Store distributions
-      uses: actions/upload-artifact@v4
-      with:
-        name: python-package-distributions
-        path: dist/
-
-  # Job per TestPyPI (Gira su push a main)
+  # ------------------------------------------------------------------
+  # 1. TEST PYPI (DEV RELEASES) - Gira su ogni push a main
+  # ------------------------------------------------------------------
   publish-to-testpypi:
-    name: Publish to TestPyPI
-    # Esegui solo se è un push su main E NON è un tag
+    name: Publish Dev Build to TestPyPI
     if: github.ref == 'refs/heads/main'
-    needs: build
     runs-on: ubuntu-latest
-    
     permissions:
       id-token: write  # NECESSARIO per Trusted Publishing
 
@@ -54,38 +26,82 @@ jobs:
       url: https://test.pypi.org/p/agent-cover
 
     steps:
-    - name: Download dists
-      uses: actions/download-artifact@v4
+    - uses: actions/checkout@v4
       with:
-        name: python-package-distributions
-        path: dist/
+        fetch-depth: 0 # Importante per avere la history dei commit
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install build tools
+      run: pip install build tomlkit # tomlkit serve per modificare il toml
+
+    # --- MAGIC STEP: Dynamic Versioning ---
+    - name: Patch Version for Dev Release
+      run: |
+        # 1. Estrai versione base dal toml attuale (es. "0.1.0")
+        BASE_VERSION=$(grep -m1 'version = "' pyproject.toml | cut -d '"' -f 2)
+        
+        # 2. Genera suffisso (es. "dev202405201230")
+        TIMESTAMP=$(date +%Y%m%d%H%M)
+        SHORT_SHA=$(git rev-parse --short HEAD)
+        DEV_VERSION="${BASE_VERSION}.dev${TIMESTAMP}+${SHORT_SHA}"
+        
+        echo "🚀 Patching version to: $DEV_VERSION"
+        
+        # 3. Modifica pyproject.toml usando sed (veloce e sporco ma efficace per la CI)
+        sed -i "s/version = \"$BASE_VERSION\"/version = \"$DEV_VERSION\"/" pyproject.toml
+
+    - name: Build Package
+      run: python -m build
 
     - name: Publish to TestPyPI
       uses: pypa/gh-action-pypi-publish@release/v1
       with:
         repository-url: https://test.pypi.org/legacy/
-        skip-existing: true # Non fallire se la versione esiste già (comodo in dev)
+        # Non serve skip-existing perché la versione è unica grazie al timestamp/sha
 
-  # Job per PyPI Reale (Gira SOLO sui Tag)
+  # ------------------------------------------------------------------
+  # 2. OFFICIAL PYPI (STABLE RELEASES) - Gira solo sui TAG
+  # ------------------------------------------------------------------
   publish-to-pypi:
-    name: Publish to PyPI
+    name: Publish Stable to PyPI
     if: startsWith(github.ref, 'refs/tags/')
-    needs: build
     runs-on: ubuntu-latest
-    
     permissions:
-      id-token: write  # NECESSARIO per Trusted Publishing
+      id-token: write
 
     environment:
       name: pypi
       url: https://pypi.org/p/agent-cover
 
     steps:
-    - name: Download dists
-      uses: actions/download-artifact@v4
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v5
       with:
-        name: python-package-distributions
-        path: dist/
+        python-version: "3.12"
+
+    - name: Install build
+      run: pip install build
+
+    - name: Verify Tag matches Version
+      run: |
+        # Opzionale: Fallisce se il tag (es. v0.1.0) non matcha pyproject.toml
+        TAG_VERSION=${GITHUB_REF#refs/tags/v}
+        TOML_VERSION=$(grep -m1 'version = "' pyproject.toml | cut -d '"' -f 2)
+        
+        if [ "$TAG_VERSION" != "$TOML_VERSION" ]; then
+          echo "❌ Version Mismatch! Tag is v$TAG_VERSION but pyproject.toml says $TOML_VERSION"
+          exit 1
+        fi
+        echo "✅ Version Match: $TOML_VERSION"
+
+    - name: Build Package
+      run: python -m build
 
     - name: Publish to PyPI
       uses: pypa/gh-action-pypi-publish@release/v1
