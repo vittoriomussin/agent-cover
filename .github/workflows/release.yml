@@ -20,6 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       id-token: write  # NECESSARIO per Trusted Publishing
+      contents: read
 
     environment:
       name: testpypi
@@ -72,6 +73,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       id-token: write
+      contents: read
 
     environment:
       name: pypi
