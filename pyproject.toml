@@ -21,19 +21,18 @@ python = "^3.9"
 pyyaml = "^6.0"
 packaging = "^23.0"
 
-# --- DIPENDENZE OPZIONALI (Necessarie per creare il gruppo [dev]) ---
-# Devono essere elencate qui come 'optional = true' per essere usate in 'extras'
+# --- OPTIONAL DEPENDENCIES (Required to create the [dev] group) ---
+# Must be listed here as 'optional = true' to be used in 'extras'
 langchain = { version = "^0.1", optional = true }
 pytest = { version = "^8.0", optional = true }
 pytest-cov = { version = "^4.1", optional = true }
 mkdocs-material = { version = "^9.0", optional = true }
 mkdocstrings = { version = "^0.24.0", extras = ["python"], optional = true }
-mkdocs-gen-files = { version = "^0.5.0", optional = true } # <--- ECCO IL FIX PER L'ERRORE
+mkdocs-gen-files = { version = "^0.5.0", optional = true }
 pytest-asyncio = { version = "^0.23.0", optional = true }
 
 [tool.poetry.extras]
 langchain = ["langchain"]
-# Questo definisce cosa installa "pip install .[dev]"
 dev = [
     "pytest",
     "pytest-cov",
@@ -44,7 +43,6 @@ dev = [
 ]
 
 [tool.poetry.dev-dependencies]
-# Queste servono SOLO se sviluppi in locale usando "poetry install"
 pytest = "^8.0"
 pytest-cov = "^4.1"
 ruff = "^0.3.0"
@@ -54,7 +52,6 @@ mkdocstrings = {extras = ["python"], version = "^0.24.0"}
 mkdocs-gen-files = "^0.5.0"
 pytest-asyncio = "^0.23.0"
 
-# --- REGISTRAZIONE PLUGIN PYTEST ---
 [tool.poetry.plugins."pytest11"]
 agent_cover = "agent_cover.plugin"
 
@@ -68,7 +65,6 @@ build-backend = "poetry.core.masonry.api"
 # TOOL CONFIGURATIONS
 
 [tool.pytest.ini_options]
-# addopts = "--prompt-cov"
 testpaths = ["tests"]
 asyncio_mode = "auto"
 markers = [

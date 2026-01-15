@@ -2,7 +2,7 @@
 
 This module implements the pytest hooks necessary to integrate Agent Coverage
 into the test execution flow. It orchestrates the entire lifecycle:
-1.  **Setup**: Parses CLI options (`--prompt-cov`, etc.).
+1.  **Setup**: Parses CLI options (`--agent-cov`, etc.).
 2.  **Instrumentation**: Initializes the [`AgentCoverage`][agent_cover.manager.AgentCoverage] manager before tests start.
 3.  **Teardown**: Generates reports (JSON/XML/HTML) after tests finish.
 
@@ -55,31 +55,31 @@ def pytest_addoption(parser):
     group = parser.getgroup("agent-cover", "Agent Coverage Reporting")
 
     group.addoption(
-        "--prompt-cov",
+        "--agent-cov",
         action="store_true",
         default=False,
         help="Enable Agent Coverage reporting.",
     )
     group.addoption(
-        "--prompt-cov-json",
+        "--agent-cov-json",
         action="store",
         default="agent_coverage.json",
         help="Path to save the JSON report.",
     )
     group.addoption(
-        "--prompt-cov-xml",
+        "--agent-cov-xml",
         action="store",
         default=None,
         help="Path to save the Cobertura XML report.",
     )
     group.addoption(
-        "--prompt-cov-html",
+        "--agent-cov-html",
         action="store",
         default=None,
         help="Directory where to save the HTML report.",
     )
     group.addoption(
-        "--prompt-source-dir",
+        "--agent-source-dir",
         action="store",
         default=None,
         help="Directory to scan for python modules (discovery).",
@@ -110,14 +110,14 @@ def pytest_configure(config):
     Args:
         config: The pytest configuration object.
     """
-    if not config.getoption("--prompt-cov"):
+    if not config.getoption("--agent-cov"):
         return
 
     if DEBUG:
         print("[AgentCover] Plugin enabled via CLI.")
 
     # --- 1. Environment Setup and Configuration ---
-    source_dir = config.getoption("--prompt-source-dir") or os.getcwd()
+    source_dir = config.getoption("--agent-source-dir") or os.getcwd()
     abs_source = os.path.abspath(source_dir)
 
     if abs_source not in sys.path:
@@ -173,7 +173,7 @@ def pytest_sessionfinish(session, exitstatus):
     if not manager:
         return
 
-    source_dir = session.config.getoption("--prompt-source-dir") or os.getcwd()
+    source_dir = session.config.getoption("--agent-source-dir") or os.getcwd()
 
     # --- 1. Final Discovery and Static Scan ---
     try:
@@ -199,7 +199,7 @@ def pytest_sessionfinish(session, exitstatus):
     common_timestamp = get_timestamp()
 
     # --- 4. JSON Report Generation ---
-    json_path = session.config.getoption("--prompt-cov-json")
+    json_path = session.config.getoption("--agent-cov-json")
     _save_json_report(
         definitions,
         executions,
@@ -210,7 +210,7 @@ def pytest_sessionfinish(session, exitstatus):
     )
 
     # --- 5. XML Report Generation ---
-    xml_path = session.config.getoption("--prompt-cov-xml")
+    xml_path = session.config.getoption("--agent-cov-xml")
     if xml_path:
         generate_cobertura_xml(
             definitions,
@@ -223,7 +223,7 @@ def pytest_sessionfinish(session, exitstatus):
         print(f"[AgentCover] XML Report generated: {xml_path}")
 
     # --- 6. HTML Report Generation ---
-    html_dir = session.config.getoption("--prompt-cov-html")
+    html_dir = session.config.getoption("--agent-cov-html")
     if html_dir:
         report_path = generate_html_report(
             definitions,

@@ -45,7 +45,7 @@ decisions:
 AgentCover works as a [Pytest Plugin](reference/agent_cover/plugin.md). You simply need to enable it via the CLI.
 
 ```bash
-pytest --prompt-cov --prompt-cov-html=coverage_report
+pytest --agent-cov --agent-cov-html=coverage_report
 
 ```
 

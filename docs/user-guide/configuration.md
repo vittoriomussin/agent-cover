@@ -46,9 +46,9 @@ AgentCover implicitly creates a rule expecting both `"SPAM"` and `"HAM"` to appe
 
 | Option | Description | Default |
 | --- | --- | --- |
-| `--prompt-cov` | Enable the plugin. | `False` |
-| `--prompt-cov-html=<dir>` | Generate HTML report to directory. | `None` |
-| `--prompt-cov-xml=<file>` | Generate Cobertura XML report. | `None` |
-| `--prompt-cov-json=<file>` | Generate JSON data dump. | `agent_coverage.json` |
-| `--prompt-source-dir=<dir>` | Root directory to scan for modules. | Current Working Dir |
+| `--agent-cov` | Enable the plugin. | `False` |
+| `--agent-cov-html=<dir>` | Generate HTML report to directory. | `None` |
+| `--agent-cov-xml=<file>` | Generate Cobertura XML report. | `None` |
+| `--agent-cov-json=<file>` | Generate JSON data dump. | `agent_coverage.json` |
+| `--agent-source-dir=<dir>` | Root directory to scan for modules. | Current Working Dir |
 | `--prompt-prefixes=<list>` | Custom raw string prefixes (comma-separated). | `None` |

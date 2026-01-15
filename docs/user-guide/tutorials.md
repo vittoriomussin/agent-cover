@@ -35,7 +35,7 @@ We create a placeholder test just to trigger the pytest runner.
 Run the following command:
 
 ```bash
-pytest examples/01_inventory_discovery --prompt-cov --prompt-cov-html=report
+pytest examples/01_inventory_discovery --agent-cov --agent-cov-html=report
 
 ```
 
