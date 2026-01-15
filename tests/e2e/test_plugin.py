@@ -5,11 +5,13 @@ This module uses a dual strategy:
 2. Direct hook invocation with Mocks to guarantee code coverage metrics (Unit).
 """
 
-
-import pytest
 import os
 from unittest.mock import MagicMock, patch
+
+import pytest
+
 from agent_cover import plugin
+
 
 def test_pytest_plugin_end_to_end(pytester):
     """Crea un file di test temporaneo, un file di configurazione e lancia pytest per verificare che il plugin generi il report."""
@@ -56,7 +58,6 @@ def test_pytest_plugin_end_to_end(pytester):
     # Nota: Questo test specifico potrebbe fallire se 'MockAgent' non è nei target supportati.
     # Per i test funzionali, è meglio usare l'SDK start_coverage o creare classi che mimano
     # la struttura di LangChain/LlamaIndex nei path attesi.
-
 
 
 # ==========================================
@@ -225,7 +226,9 @@ def test_e2e_plugin_generates_files(pytester):
 
     # 5. Verify Artifacts
     # We check if the files exist in the temporary run directory
-    path_root = result.ret == 0  # Just checking return code isn't enough for path #noqa: F841
+    path_root = (  # noqa
+        result.ret == 0
+    )  # Just checking return code isn't enough for path #noqa: F841
 
     # Pytester changes CWD to the temp dir, so we can check directly
     assert os.path.exists("report.json"), "JSON report not generated"

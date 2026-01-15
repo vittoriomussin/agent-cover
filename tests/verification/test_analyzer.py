@@ -15,9 +15,9 @@ Targeting specific lines in `analyzer.py` that handle:
 4. Complex Fuzzy JSON scenarios.
 """
 
-from unittest.mock import MagicMock
 from dataclasses import dataclass
 from enum import Enum
+from unittest.mock import MagicMock
 
 from agent_cover.config import AgentCoverConfig, DecisionConfig
 from agent_cover.instrumentation.analyzer import OutputAnalyzer
@@ -414,8 +414,6 @@ def test_analyzer_json_with_comments_or_trailing_commas():
     assert "OK" in registry.decision_hits["status"]
 
 
-
-
 # ==========================================
 # 1. ADAPTER FAILURE HANDLING (Lines ~105-108)
 # ==========================================
@@ -424,16 +422,16 @@ def test_analyzer_json_with_comments_or_trailing_commas():
 class BrokenAdapter(StructureAdapter):
     """An adapter that claims to handle everything but crashes on conversion."""
 
-    def can_handle_class(self, cls): #noqa: D102
+    def can_handle_class(self, cls):  # noqa: D102
         return True
 
-    def can_handle_instance(self, obj): #noqa: D102
+    def can_handle_instance(self, obj):  # noqa: D102
         return True
 
-    def get_fields(self, cls): #noqa: D102
+    def get_fields(self, cls):  # noqa: D102
         return {}
 
-    def to_dict(self, obj): #noqa: D102
+    def to_dict(self, obj):  # noqa: D102
         raise ValueError("Simulated Adapter Crash")
 
 
@@ -483,14 +481,14 @@ def test_analyzer_swallows_adapter_exceptions():
 class FakeEnumLike:
     """Object that looks like an Enum (has name) but isn't one."""
 
-    def __init__(self, name): #noqa: D107
+    def __init__(self, name):  # noqa: D107
         self.name = name
 
 
 class PlainObject:
     """Object with no name attribute, relying on __str__."""
 
-    def __str__(self): #noqa: D105
+    def __str__(self):  # noqa: D105
         return "PLAIN_VALUE"
 
 

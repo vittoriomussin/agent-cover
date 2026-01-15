@@ -13,10 +13,9 @@ that handle runtime failures, missing libraries, and malformed objects.
 """
 
 import sys
-from unittest.mock import patch
 from dataclasses import dataclass
 from typing import List
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -298,8 +297,6 @@ def test_default_registry_singleton():
     assert isinstance(r1, AdapterRegistry)
     # Ensure default adapters are present (Pydantic, Dataclass)
     assert len(r1._adapters) >= 2
-
-
 
 
 # ==========================================

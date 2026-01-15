@@ -10,7 +10,7 @@ This module validates that:
 
 import typing
 from enum import Enum
-from typing import Literal
+from typing import Literal, Optional
 
 import pytest
 
@@ -48,7 +48,7 @@ class MockTestAdapter(StructureAdapter):
     It allows us to inject arbitrary fields without needing actual Pydantic installed.
     """
 
-    def __init__(self, fields: dict = None, handles_type=MockModel):  # noqa: D107
+    def __init__(self, fields: Optional[dict] = None, handles_type=MockModel):  # noqa: D107
         self.fields = fields or {}
         self.handles_type = handles_type
 
@@ -71,7 +71,7 @@ class ConfigurableMockInspector(InspectionProvider):
     Allows testing path filtering logic (e.g., ignoring site-packages).
     """
 
-    def __init__( # noqa: D107
+    def __init__(  # noqa: D107
         self, file_path: str = "/root/app/models.py", fail_getfile: bool = False
     ):
         self.file_path = file_path
