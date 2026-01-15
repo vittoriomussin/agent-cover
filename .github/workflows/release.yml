@@ -42,17 +42,19 @@ jobs:
     # --- MAGIC STEP: Dynamic Versioning ---
     - name: Patch Version for Dev Release
       run: |
-        # 1. Estrai versione base dal toml attuale (es. "0.1.0")
+        # 1. Estrai versione base dal toml attuale
         BASE_VERSION=$(grep -m1 'version = "' pyproject.toml | cut -d '"' -f 2)
         
-        # 2. Genera suffisso (es. "dev202405201230")
+        # 2. Genera timestamp (es. "202601151430")
         TIMESTAMP=$(date +%Y%m%d%H%M)
-        SHORT_SHA=$(git rev-parse --short HEAD)
-        DEV_VERSION="${BASE_VERSION}.dev${TIMESTAMP}+${SHORT_SHA}"
+        
+        # 3. RIMOSSO IL +SHA. Usiamo solo .dev + Timestamp
+        # Esempio risultato: 0.1.0.dev202601151430
+        DEV_VERSION="${BASE_VERSION}.dev${TIMESTAMP}"
         
         echo "🚀 Patching version to: $DEV_VERSION"
         
-        # 3. Modifica pyproject.toml usando sed (veloce e sporco ma efficace per la CI)
+        # 4. Modifica pyproject.toml
         sed -i "s/version = \"$BASE_VERSION\"/version = \"$DEV_VERSION\"/" pyproject.toml
 
     - name: Build Package

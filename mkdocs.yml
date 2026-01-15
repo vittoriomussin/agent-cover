@@ -47,6 +47,9 @@ markdown_extensions:
   - pymdownx.inlinehilite
   - pymdownx.tabbed:
       alternate_style: true
+  - pymdownx.snippets:
+      base_path: ["examples"]
+      check_paths: true
 
 extra_javascript:
   - https://unpkg.com/mermaid/dist/mermaid.min.js
@@ -75,6 +78,7 @@ nav:
       - API Reference: reference/
   - User Guide:
       - Core Concepts: user-guide/core-concepts.md
+      - Tutorials & Examples: user-guide/tutorials.md
       - Configuration: user-guide/configuration.md
       - Integrations: user-guide/integrations.md
       - Advanced Usage: user-guide/advanced-usage.md
