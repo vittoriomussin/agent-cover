@@ -5,9 +5,10 @@ methods of prompt classes, allowing for the registration of prompt
 instances and their executions within the AgentRegistry.
 """
 
+import logging
 import os
 import sys
-from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple
+from typing import Any, Callable, Dict, Iterator, List, Optional
 
 from agent_cover.context import (
     AgentContextManager,  # Imports the context manager to track the agent's state
@@ -16,9 +17,11 @@ from agent_cover.instrumentation.base import (  # Base classes for instrumentati
     BaseInstrumentor,
     PatchManager,
 )
+from agent_cover.instrumentation.definitions import TargetList
 from agent_cover.instrumentation.strategies import (
     WrapperStrategy,  # Base class for wrapping methods
 )
+from agent_cover.messages import InstrumentationLogger as Log
 from agent_cover.registry import (  # Imports for the registry to store coverage data
     AgentRegistry,
     get_registry,
@@ -33,7 +36,7 @@ from .targets import (
     # for instrumentation (prompts to patch)
 )
 
-DEBUG = os.getenv("AGENT_COVER_DEBUG", "0") == "1"  # Debug flag
+logger = logging.getLogger(__name__)
 
 
 # --- HELPER PER DI ---
@@ -96,8 +99,8 @@ class PromptInitStrategy(WrapperStrategy):
             original_init(instance, *args, **kwargs)
             try:
                 self._register_prompt_instance(instance, cls_name, kwargs, content_attr)
-            except Exception:
-                pass
+            except Exception as e:
+                logger.warning(e, exc_info=True)
 
         return patched_init
 
@@ -277,8 +280,8 @@ def register_existing_prompts(
 
                         try:
                             object.__setattr__(val, "_coverage_id", canonical_id)
-                        except Exception:
-                            pass
+                        except Exception as e:
+                            logger.warning(e, exc_info=True)
 
                         if canonical_id not in registry.definitions:
                             registry.register_definition(
@@ -291,20 +294,18 @@ def register_existing_prompts(
                                     "variable_name": name,
                                 },
                             )
-                            if DEBUG:
-                                print(
-                                    f"[AgentCover] Discovered static prompt: {name} in {mod_name}"
-                                )
+                            logger.debug(
+                                f"Discovered static prompt: {name} in {mod_name}"
+                            )
 
         except Exception as e:
-            if DEBUG:
-                print(f"[AgentCover] Error scanning module {mod_name}: {e}")
+            logger.warning(f"Error scanning module {mod_name}: {e}", exc_info=True)
 
 
 # --- INSTRUMENTOR ---
 
 
-def _default_targets_provider() -> List[Tuple[str, str, List[str]]]:
+def _default_targets_provider() -> TargetList:
     """Provides the default targets for instrumentation.
 
     Returns:
@@ -345,7 +346,7 @@ class PromptInstrumentor(BaseInstrumentor):
         patch_manager: Optional[PatchManager] = None,
         module_iterator: Optional[Callable[[], Dict[str, Any]]] = None,
         importer_func: Optional[Callable[[str], Any]] = None,
-        targets_provider: Optional[Callable[[], List[Tuple]]] = None,
+        targets_provider: Optional[Callable[[], TargetList]] = None,
         # Strategies injection
         init_strategy: Optional[PromptInitStrategy] = None,
         exec_strategy: Optional[PromptExecutionStrategy] = None,
@@ -406,9 +407,11 @@ class PromptInstrumentor(BaseInstrumentor):
                     try:
                         self.importer(mod_name)
                         modules_snapshot = self.module_iterator()
-                    except ImportError:
+                    except ModuleNotFoundError:
+                        Log.log_skip_missing_module(logger, mod_name)
                         continue
-                    except Exception:
+                    except Exception as e:
+                        logger.warning(e, exc_info=True)
                         continue
 
                 if mod_name in modules_snapshot:
@@ -419,19 +422,17 @@ class PromptInstrumentor(BaseInstrumentor):
                     if cls:
                         # Pass content_attr to the patching method
                         self._patch_prompt_class(cls, methods_to_patch, content_attr)
-                        if DEBUG:
-                            print(
-                                f"[AgentCover] Patched Prompt: {cls_name} (content_attr={content_attr})"
-                            )
+                        logger.debug(
+                            f"Patched Prompt: {cls_name} (content_attr={content_attr})"
+                        )
 
             except Exception as e:
-                if DEBUG:
-                    print(f"[AgentCover] Error patching {cls_name}: {e}")
+                logger.warning(f"Error patching {cls_name}: {e}", exc_info=True)
 
         self.is_instrumented = True
 
     def _patch_prompt_class(
-        self, cls, methods_to_patch: List[str], content_attr: str = None
+        self, cls, methods_to_patch: List[str], content_attr: Optional[str] = None
     ):
         """Patches a prompt class.
 

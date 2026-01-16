@@ -25,7 +25,7 @@ try:
     from langchain_core.callbacks import BaseCallbackHandler
 except ImportError:
     # Fallback se LangChain non è installato
-    class BaseCallbackHandler:
+    class BaseCallbackHandler:  # type: ignore[no-redef]
         """Dummy handler for environments without LangChain."""
 
         pass
@@ -331,7 +331,8 @@ class GlobalCallbackInstrumentor(BaseInstrumentor):
         if hasattr(
             manager_cls, "__init__"
         ):  # Check if the class has an __init__ method
-            original_init = manager_cls.__init__  # Get the original __init__ method
+            # Accessing __init__ on a type is considered unsafe by mypy
+            original_init = manager_cls.__init__  # type: ignore[misc]
 
             def patched_init(
                 instance,

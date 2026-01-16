@@ -8,23 +8,26 @@ dynamic execution tracking.
 
 import functools
 import inspect
+import logging
 import os
-from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple
+from typing import Any, Callable, Dict, Iterator, List, Optional
 
 from agent_cover.instrumentation.base import BaseInstrumentor, PatchManager
+from agent_cover.instrumentation.definitions import TargetList
+from agent_cover.messages import InstrumentationLogger as Log
 from agent_cover.registry import AgentRegistry
 from agent_cover.utils import _get_nested_attr, get_definition_location
 
 from .targets import get_tool_targets
 
-DEBUG = os.getenv("AGENT_COVER_DEBUG", "0") == "1"
+logger = logging.getLogger(__name__)
 
 
-def _default_targets_provider() -> List[Tuple[str, str, List[str]]]:
+def _default_targets_provider() -> TargetList:
     """Provides the default list of tool targets to instrument.
 
     Returns:
-        List[Tuple[str, str, List[str]]]: A list of tuples containing module name,
+        TargetList: A list of tuples containing module name,
         class name, and methods to patch.
     """
     return get_tool_targets()
@@ -52,7 +55,7 @@ class ToolInstrumentor(BaseInstrumentor):
         patch_manager: Optional[PatchManager] = None,
         module_iterator: Optional[Callable[[], Dict[str, Any]]] = None,
         importer_func: Optional[Callable[[str], Any]] = None,
-        targets_provider: Optional[Callable[[], List[Tuple]]] = None,
+        targets_provider: Optional[Callable[[], TargetList]] = None,
         stack_walker: Optional[Callable[[Any], Iterator[Any]]] = None,
     ):
         """Initializes the ToolInstrumentor.
@@ -102,9 +105,11 @@ class ToolInstrumentor(BaseInstrumentor):
                     try:
                         self.importer(mod_name)
                         modules_snapshot = self.module_iterator()
-                    except ImportError:
+                    except ModuleNotFoundError:
+                        Log.log_skip_missing_module(logger, mod_name)
                         continue
-                    except Exception:
+                    except Exception as e:
+                        logger.warning(e, exc_info=True)
                         continue
 
                 if mod_name in modules_snapshot:
@@ -114,15 +119,14 @@ class ToolInstrumentor(BaseInstrumentor):
 
                     if cls and "_ac_tool_patched" not in cls.__dict__:
                         # Pass the configured attribute to the patch method
-                        self._patch_tool_class(cls, methods_to_patch, name_attr)
-                        if DEBUG:
-                            print(
-                                f"[AgentCover] Patched Tool: {cls_name} (name_attr={name_attr})"
+                        if isinstance(methods_to_patch, list):
+                            self._patch_tool_class(cls, methods_to_patch, name_attr)
+                            logger.debug(
+                                f"Patched Tool: {cls_name} (name_attr={name_attr})"
                             )
 
             except Exception as e:
-                if DEBUG:
-                    print(f"[AgentCover] Error patching tool {cls_name}: {e}")
+                logger.warning(f"Error patching tool {cls_name}: {e}", exc_info=True)
 
         self.register_existing_tools()
         self.is_instrumented = True
@@ -160,8 +164,8 @@ class ToolInstrumentor(BaseInstrumentor):
                     line_num = 0
                     try:
                         line_num = int(raw_loc.split(":")[1])
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        logger.warning(e, exc_info=True)
 
                     canonical_id = f"{file_path}:TOOL:{tool_name}"
                     object.__setattr__(instance, "_ac_tool_id", canonical_id)
@@ -177,8 +181,7 @@ class ToolInstrumentor(BaseInstrumentor):
                         },
                     )
             except Exception as e:
-                if DEBUG:
-                    print(f"[AgentCover] Init patch error: {e}")
+                logger.warning(f"Init patch error: {e}", exc_info=True)
 
         self._safe_patch(cls, "__init__", patched_init)
 
@@ -291,8 +294,8 @@ class ToolInstrumentor(BaseInstrumentor):
 
                         try:
                             object.__setattr__(val, "_ac_tool_id", canonical_id)
-                        except Exception:
-                            pass
+                        except Exception as e:
+                            logger.warning(e, exc_info=True)
 
                         if canonical_id not in self.registry.definitions:
                             self.registry.register_definition(
@@ -305,8 +308,8 @@ class ToolInstrumentor(BaseInstrumentor):
                                     "line_number": 0,
                                 },
                             )
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        logger.warning(e, exc_info=True)
 
 
 # --- Backward Compatibility ---

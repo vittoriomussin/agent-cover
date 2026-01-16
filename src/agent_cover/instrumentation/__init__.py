@@ -118,8 +118,8 @@ print(reg.executions)
 ```
 """
 
+import logging
 import os
-import traceback
 from typing import Any, Callable, Dict, Iterator, List, Optional
 
 from agent_cover.config import AgentCoverConfig, get_config
@@ -160,7 +160,7 @@ __all__ = [
     "ToolInstrumentor",
 ]
 
-DEBUG = os.getenv("AGENT_COVER_DEBUG", "0") == "1"
+logger = logging.getLogger(__name__)
 
 
 def instrument_all(
@@ -213,18 +213,15 @@ def instrument_all(
     if targets_provider_map is None:
         targets_provider_map = {}
 
-    if DEBUG:
-        print("[AgentCover] Initializing instrumentation...")
+    logger.debug("Initializing instrumentation...")
 
-    active_instrumentors = []
+    active_instrumentors: List[BaseInstrumentor] = []
 
     # 1. Raw Strings
     try:
         scan_raw_string_prompts(registry=registry, module_iterator=module_iterator)
     except Exception as e:
-        if DEBUG:
-            print(f"[AgentCover] Failed raw strings scan: {e}")
-            traceback.print_exc()
+        logger.warning(f"Failed raw strings scan: {e}", exc_info=True)
 
     # 2. Callbacks
     try:
@@ -240,8 +237,7 @@ def instrument_all(
         cb_inst.instrument()
         active_instrumentors.append(cb_inst)
     except Exception as e:
-        print(f"[AgentCover] Failed 2. Callbacks {e}")
-        traceback.print_exc()
+        logger.warning(f"Failed 2. Callbacks {e}", exc_info=True)
 
     # 3. Agents
     try:
@@ -256,8 +252,7 @@ def instrument_all(
         agent_inst.instrument()
         active_instrumentors.append(agent_inst)
     except Exception as e:
-        print(f"[AgentCover] Failed 3. Agents {e}")
-        traceback.print_exc()
+        logger.warning(f"Failed 3. Agents {e}", exc_info=True)
 
     # 4. Prompts
     try:
@@ -273,8 +268,7 @@ def instrument_all(
         p_inst.instrument()
         active_instrumentors.append(p_inst)
     except Exception as e:
-        print(f"[AgentCover] Failed 4. Prompts {e}")
-        traceback.print_exc()
+        logger.warning(f"Failed 4. Prompts {e}", exc_info=True)
 
     # 5. Tools
     try:
@@ -289,8 +283,7 @@ def instrument_all(
         t_inst.instrument()
         active_instrumentors.append(t_inst)
     except Exception as e:
-        print(f"[AgentCover] Failed 5. Tools {e}")
-        traceback.print_exc()
+        logger.warning(f"Failed 5. Tools {e}", exc_info=True)
 
     # 6. LLM Providers
     try:
@@ -305,10 +298,9 @@ def instrument_all(
         l_inst.instrument()
         active_instrumentors.append(l_inst)
     except Exception as e:
-        print(f"[AgentCover] Failed 6. LLM Providers {e}")
-        traceback.print_exc()
+        logger.warning(f"Failed 6. LLM Providers {e}", exc_info=True)
 
-    # 7. PromptFlow (CRITICAL FIX: DEBUG PRINT)
+    # 7. PromptFlow
     try:
         pf_inst = PromptFlowInstrumentor(
             registry=registry,
@@ -321,11 +313,10 @@ def instrument_all(
         pf_inst.instrument()
         active_instrumentors.append(pf_inst)
     except Exception as e:
-        # CRITICAL DEBUG PRINT
-        print(
-            f"[AgentCover] CRITICAL: Failed to initialize PromptFlow instrumentor: {e}"
+        logger.warning(
+            f"CRITICAL: Failed to initialize PromptFlow instrumentor: {e}",
+            exc_info=True,
         )
-        traceback.print_exc()
 
     # 8. Structures
     try:
@@ -336,9 +327,7 @@ def instrument_all(
             inspector=inspection_provider,
         )
     except Exception as e:
-        if DEBUG:
-            print(f"[AgentCover] Failed 8. Structures: {e}")
-            traceback.print_exc()
+        logger.warning(f"Failed 8. Structures: {e}", exc_info=True)
 
     return active_instrumentors
 
@@ -391,5 +380,4 @@ def scan_static_definitions(
             inspector=inspector,
         )
     except Exception as e:
-        if DEBUG:
-            print(f"[AgentCover] Struct scan error: {e}")
+        logger.warning(f"Struct scan error: {e}", exc_info=True)

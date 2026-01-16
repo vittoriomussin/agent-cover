@@ -14,7 +14,9 @@ Hooks Implemented:
 """
 
 import json
+import logging
 import os
+import shutil
 import sys
 
 import pytest
@@ -36,7 +38,7 @@ from agent_cover.reporting.html import generate_html_report
 from agent_cover.reporting.xml import generate_cobertura_xml
 from agent_cover.utils import format_iso_time, get_timestamp
 
-DEBUG = os.getenv("AGENT_COVER_DEBUG", "0") == "1"
+logger = logging.getLogger(__name__)
 
 # --- STASH KEYS ---
 MANAGER_KEY = pytest.StashKey()
@@ -97,6 +99,13 @@ def pytest_addoption(parser):
         help="Comma-separated list of variable suffixes (e.g. '_PROMPT,_TEXT').",
     )
 
+    group.addoption(
+        "--agent-cov-verbose",
+        action="store_true",
+        default=False,
+        help="Enable debug logging specifically for AgentCover.",
+    )
+
 
 # 2. Configuration and Startup Hook
 def pytest_configure(config):
@@ -110,11 +119,39 @@ def pytest_configure(config):
     Args:
         config: The pytest configuration object.
     """
+    # VERBOSE MANAGEMENT
+    if config.getoption("--agent-cov-verbose"):
+        if config.option.capture != "no":
+            config.option.capture = "no"
+
+        # 2. Configura il logger RADICE del tuo pacchetto
+        pkg_logger = logging.getLogger("agent_cover")
+        pkg_logger.setLevel(logging.DEBUG)
+
+        # 3. IMPORTANTE: Stacca il logger dalla gerarchia padre.
+        # Questo impedisce a Pytest o Promptflow di bloccare i tuoi log DEBUG
+        pkg_logger.propagate = False
+
+        # 4. Pulisci handler vecchi/ereditati
+        if pkg_logger.hasHandlers():
+            pkg_logger.handlers.clear()
+
+        # 5. Crea un nuovo handler su STDOUT (sicuro con flag -s)
+        handler = logging.StreamHandler(sys.stdout)
+        handler.setLevel(logging.DEBUG)
+
+        # Aggiungo un colore (Ciano) per farlo saltare all'occhio nel mare di log
+        formatter = logging.Formatter("[\033[96mAgentCover\033[0m] %(message)s")
+        handler.setFormatter(formatter)
+
+        pkg_logger.addHandler(handler)
+
+        pkg_logger.debug("Logger configured and handler attached successfully.")
+
     if not config.getoption("--agent-cov"):
         return
 
-    if DEBUG:
-        print("[AgentCover] Plugin enabled via CLI.")
+    logger.debug("Plugin enabled via CLI.")
 
     # --- 1. Environment Setup and Configuration ---
     source_dir = config.getoption("--agent-source-dir") or os.getcwd()
@@ -144,17 +181,15 @@ def pytest_configure(config):
         # Save the manager in the stash for later retrieval
         config.stash[MANAGER_KEY] = cov_manager
 
-        if DEBUG:
-            print("[AgentCover] Instrumentation applied via Manager.")
+        logger.debug("Instrumentation applied via Manager.")
     except Exception as e:
-        print(f"[AgentCover] Critical Error starting instrumentation: {e}")
+        logger.critical(f"Critical Error starting instrumentation: {e}", exc_info=True)
 
     # --- 3. Initial Static Scan (PromptFlow) ---
     try:
         scan_promptflow_definitions(root_path=abs_source, registry=cov_manager.registry)
     except Exception as e:
-        if DEBUG:
-            print(f"[AgentCover] PromptFlow scan warning: {e}")
+        logger.warning(f"PromptFlow scan warning: {e}", exc_info=True)
 
 
 def pytest_sessionfinish(session, exitstatus):
@@ -177,14 +212,12 @@ def pytest_sessionfinish(session, exitstatus):
 
     # --- 1. Final Discovery and Static Scan ---
     try:
-        if DEBUG:
-            print("[AgentCover] Running final discovery...")
+        logger.debug("Running final discovery...")
         discover_repository_modules(root_path=os.path.abspath(source_dir))
 
         scan_static_definitions(registry=manager.registry, config=manager.config)
     except Exception as e:
-        if DEBUG:
-            print(f"[AgentCover] Final discovery warning: {e}")
+        logger.warning(f"Final discovery warning: {e}", exc_info=True)
 
     # --- 2. Data Extraction ---
     registry = manager.registry
@@ -220,7 +253,7 @@ def pytest_sessionfinish(session, exitstatus):
             xml_path,
             timestamp=common_timestamp,
         )
-        print(f"[AgentCover] XML Report generated: {xml_path}")
+        logger.debug(f"XML Report generated: {xml_path}")
 
     # --- 6. HTML Report Generation ---
     html_dir = session.config.getoption("--agent-cov-html")
@@ -233,7 +266,7 @@ def pytest_sessionfinish(session, exitstatus):
             decision_hits=decision_hits,
             timestamp=common_timestamp,
         )
-        print(f"[AgentCover] HTML Report generated: {report_path}/index.html")
+        logger.debug(f"HTML Report generated: {report_path}/index.html")
 
 
 def pytest_unconfigure(config):
@@ -244,8 +277,7 @@ def pytest_unconfigure(config):
     """
     manager = config.stash.get(MANAGER_KEY, None)
     if manager:
-        if DEBUG:
-            print("[AgentCover] Stopping instrumentation (Cleanup)...")
+        logger.debug("Stopping instrumentation (Cleanup)...")
         manager.stop()
 
 
@@ -287,7 +319,9 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
     }
 
     if prompts:
-        _print_coverage_table(terminalreporter, "Prompt Coverage", prompts, executions)
+        _print_coverage_table(
+            terminalreporter, "Prompt Coverage", prompts, executions, color="purple"
+        )
 
     if tools or (agent_config and agent_config.decisions):
         _print_coverage_table(
@@ -297,6 +331,7 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
             executions,
             extra_decisions=agent_config,
             decision_hits=decision_hits,
+            color="yellow",
         )
 
 
@@ -370,7 +405,7 @@ def _save_json_report(defs, execs, config, dec_hits, path, timestamp=None):
         with open(path, "w", encoding="utf-8") as f:
             json.dump(report, f, indent=2)
     except Exception as e:
-        print(f"[AgentCover] Error saving JSON: {e}")
+        logger.warning(f"Error saving JSON: {e}", exc_info=True)
 
 
 def _print_coverage_table(
@@ -380,6 +415,7 @@ def _print_coverage_table(
     executions,
     extra_decisions=None,
     decision_hits=None,
+    color="white",
 ):
     """Prints a formatted coverage table to the terminal.
 
@@ -390,16 +426,28 @@ def _print_coverage_table(
         executions: Set of executed IDs.
         extra_decisions: Optional configuration object containing business decisions.
         decision_hits: Optional dictionary tracking hits for business decisions.
+        color: The color of the terminal section.
     """
-    terminalreporter.section(title, sep="=")
+    # 1. Calcola la larghezza del terminale
+    # fallback=(120, 24) serve se il comando viene lanciato in un ambiente non interattivo (es. CI/CD)
+    terminal_width = shutil.get_terminal_size(fallback=(120, 24)).columns
 
-    # 1. Business Logic
+    # 2. Imposta una larghezza minima per evitare che le colonne della tabella si rompano
+    # (Le tue colonne sommano circa 115-120 caratteri, quindi 120 è un buon minimo)
+    sep_width = max(terminal_width, 120)
+
+    style_kwargs = {color: True, "bold": True}
+
+    terminalreporter.section(title, sep="=", **style_kwargs)
+
+    # --- 1. Business Logic ---
     if extra_decisions and extra_decisions.decisions:
         terminalreporter.write("Business Logic (Configured & Structures)\n", bold=True)
-        terminalreporter.write("-" * 115 + "\n")
+        terminalreporter.write("-" * sep_width + "\n")
+
         header = f"{'Decision ID':<30} {'Field':<15} {'Missed Values':<25} {'Cover':>7} {'File':<25} {'Line':<6}\n"
         terminalreporter.write(header)
-        terminalreporter.write("-" * 115 + "\n")
+        terminalreporter.write("-" * sep_width + "\n")
 
         for dec in extra_decisions.decisions:
             hits = decision_hits.get(dec.id, set()) if decision_hits else set()
@@ -420,6 +468,7 @@ def _print_coverage_table(
                 rel_path = os.path.relpath(fpath, os.getcwd())
             except ValueError:
                 rel_path = fpath
+
             if len(rel_path) > 24:
                 rel_path = "..." + rel_path[-21:]
 
@@ -429,15 +478,15 @@ def _print_coverage_table(
             terminalreporter.write(row, **col)
         terminalreporter.write("\n")
 
-    # 2. Code Objects (File Based)
+    # --- 2. Code Objects (File Based) ---
     if definitions:
         if extra_decisions:
             terminalreporter.write("Internal Tools (Code)\n", bold=True)
 
         header = f"{'File':<42} {'Item':>5} {'Miss':>5} {'Cover':>7} {'Variable/Tool':<25} {'Lines':>8} {'Preview':<25}\n"
-        terminalreporter.write("-" * 125 + "\n")
+        terminalreporter.write("-" * sep_width + "\n")
         terminalreporter.write(header, bold=True)
-        terminalreporter.write("-" * 125 + "\n")
+        terminalreporter.write("-" * sep_width + "\n")
 
         from collections import defaultdict
 
@@ -446,6 +495,8 @@ def _print_coverage_table(
             if key.startswith("RAW:"):
                 clean_key = key[4:]
                 fpath = clean_key.split("::")[0]
+            elif key.startswith("FILE:"):
+                fpath = key[5:]
             else:
                 fpath = key.split(":")[0]
             files[fpath].append((key, meta))
@@ -460,6 +511,7 @@ def _print_coverage_table(
                 rel_path = os.path.relpath(fpath, os.getcwd())
             except ValueError:
                 rel_path = fpath
+
             if len(rel_path) > 41:
                 rel_path = "..." + rel_path[-38:]
 
@@ -520,7 +572,7 @@ def _print_coverage_table(
             total_items += n_items
             total_missed += n_missed
 
-        terminalreporter.write("-" * 125 + "\n")
+        terminalreporter.write("-" * sep_width + "\n")
 
         total_pct = (
             ((total_items - total_missed) / total_items) * 100 if total_items > 0 else 0

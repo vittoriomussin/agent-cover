@@ -6,12 +6,9 @@ into the AgentRegistry.
 
 It supports dependency injection for file system operations to facilitate testing
 without accessing the actual file system.
-
-Attributes:
-    DEBUG (bool): Flag to enable debug logging. Derived from the 'AGENT_COVER_DEBUG'
-                  environment variable.
 """
 
+import logging
 import os
 from typing import Callable, Iterator, List, Optional, Tuple
 
@@ -19,7 +16,7 @@ import yaml
 
 from agent_cover.registry import AgentRegistry, get_registry
 
-DEBUG = os.getenv("AGENT_COVER_DEBUG", "0") == "1"
+logger = logging.getLogger(__name__)
 
 # --- DEFAULT IO HELPERS ---
 
@@ -82,8 +79,7 @@ def scan_promptflow_definitions(
     if file_reader is None:
         file_reader = _default_file_reader
 
-    if DEBUG:
-        print(f"[AgentCover] Scanning for PromptFlow DAGs in {root_path}...")
+    logger.debug(f"Scanning for PromptFlow DAGs in {root_path}...")
 
     dag_files = []
     # Use the injected walker
@@ -97,11 +93,10 @@ def scan_promptflow_definitions(
             _process_dag_file(dag_path, registry, file_reader)
             count += 1
         except Exception as e:
-            if DEBUG:
-                print(f"[AgentCover] Error parsing DAG {dag_path}: {e}")
+            logger.warning(f"Error parsing DAG {dag_path}: {e}", exc_info=True)
 
-    if DEBUG and count > 0:
-        print(f"[AgentCover] Processed {count} PromptFlow DAGs.")
+    if count > 0:
+        logger.debug(f"Processed {count} PromptFlow DAGs.")
 
 
 def _process_dag_file(dag_path: str, registry: AgentRegistry, file_reader: Callable):
@@ -118,7 +113,8 @@ def _process_dag_file(dag_path: str, registry: AgentRegistry, file_reader: Calla
     try:
         content = file_reader(dag_path)
         data = yaml.safe_load(content) or {}
-    except Exception:
+    except Exception as e:
+        logger.warning(e, exc_info=True)
         return
 
     nodes = data.get("nodes", [])
@@ -182,9 +178,7 @@ def _register_jinja_file(
                 "line_number": 1,
             },
         )
-        if DEBUG:
-            print(f"[AgentCover] Registered PromptFlow template: {filepath}")
+        logger.debug(f"Registered PromptFlow template: {filepath}")
 
     except Exception as e:
-        if DEBUG:
-            print(f"[AgentCover] Error reading jinja {filepath}: {e}")
+        logger.warning(f"Error reading jinja {filepath}: {e}", exc_info=True)

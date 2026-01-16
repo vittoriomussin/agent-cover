@@ -285,7 +285,8 @@ def get_definition_location(
 
         try:
             abs_path = os.path.abspath(filename)
-        except Exception:
+        except Exception as e:
+            logger.warning(e, exc_info=True)
             abs_path = str(filename)
 
         f_globals = getattr(frame, "f_globals", {})

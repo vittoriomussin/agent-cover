@@ -8,16 +8,18 @@ dynamically.
 
 import functools
 import importlib
-import os
+import logging
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from agent_cover.instrumentation.analyzer import OutputAnalyzer
 from agent_cover.instrumentation.base import BaseInstrumentor, PatchManager
+from agent_cover.instrumentation.definitions import TargetList
+from agent_cover.messages import InstrumentationLogger as Log
 from agent_cover.registry import AgentRegistry
 
 from .targets import TYPE_CLASS_METHOD, TYPE_FUNCTION, get_provider_targets
 
-DEBUG = os.getenv("AGENT_COVER_DEBUG", "0") == "1"
+logger = logging.getLogger(__name__)
 
 
 # --- NEW: PAYLOAD EXTRACTOR INTERFACE ---
@@ -99,7 +101,7 @@ def _default_importer(mod_name: str):
     return importlib.import_module(mod_name)
 
 
-def _default_targets_provider() -> List[Tuple[str, str, str]]:
+def _default_targets_provider() -> TargetList:
     """Default function to retrieve the list of instrumentation targets."""
     return get_provider_targets()
 
@@ -134,7 +136,7 @@ class LLMProviderInstrumentor(BaseInstrumentor):
         patch_manager: Optional[PatchManager] = None,  # <--- Added PatchManager
         importer_func: Optional[Callable[[str], Any]] = None,
         module_iterator: Optional[Callable[[], Dict[str, Any]]] = None,  # <--- DI
-        targets_provider: Optional[Callable[[], List[Tuple]]] = None,
+        targets_provider: Optional[Callable[[], TargetList]] = None,
         extractors: Optional[List[PayloadExtractor]] = None,
     ):
         """Initializes the LLMProviderInstrumentor.
@@ -190,7 +192,8 @@ class LLMProviderInstrumentor(BaseInstrumentor):
                         self.importer(mod_name)
                         # Refresh snapshot after import
                         modules_snapshot = self.module_iterator()
-                    except ImportError:
+                    except ModuleNotFoundError:
+                        Log.log_skip_missing_module(logger, mod_name)
                         continue
 
                 # Patching logic
@@ -200,14 +203,17 @@ class LLMProviderInstrumentor(BaseInstrumentor):
                         mod, obj_name, patch_type
                     )
 
+                    if target_obj is None:
+                        Log.log_skip_missing_attr(logger, mod_name, obj_name)
+                        continue
+
                     if target_obj and method_name and hasattr(target_obj, method_name):
                         original_func = getattr(target_obj, method_name)
                         wrapper = self._create_wrapper(original_func)
                         self._safe_patch(target_obj, method_name, wrapper)
 
             except Exception as e:
-                if DEBUG:
-                    print(f"[AgentCover] Error: {e}")
+                logger.warning(f"Error: {e}", exc_info=True)
 
         self.is_instrumented = True
 
@@ -265,8 +271,8 @@ class LLMProviderInstrumentor(BaseInstrumentor):
                 payload = self._delegate_extraction(result)
                 if payload:
                     self.analyzer.analyze(payload)
-            except Exception:
-                pass
+            except Exception as e:
+                logger.warning(e, exc_info=True)
             return result
 
         return wrapper
@@ -285,7 +291,8 @@ class LLMProviderInstrumentor(BaseInstrumentor):
                 val = extractor.extract(result)
                 if val:
                     return val
-            except Exception:
+            except Exception as e:
+                logger.warning(e, exc_info=True)
                 continue
         return None
 

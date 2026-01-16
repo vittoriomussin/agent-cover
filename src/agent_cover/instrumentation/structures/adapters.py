@@ -6,9 +6,9 @@ enable AgentCover to process data from various sources in a unified
 manner.
 """
 
-import typing
 from abc import ABC, abstractmethod
 from dataclasses import asdict, is_dataclass
+from typing import Any, Optional
 
 
 # --- INTERFACCIA BASE ---
@@ -25,11 +25,11 @@ class StructureAdapter(ABC):
     Methods:
         can_handle_class(cls: type) -> bool:
             Abstract method to check if the adapter can handle a given class.
-        can_handle_instance(obj: any) -> bool:
+        can_handle_instance(obj: Any) -> bool:
             Abstract method to check if the adapter can handle a given instance.
         get_fields(cls: type) -> dict[str, type]:
             Abstract method to retrieve the fields of a class.
-        to_dict(obj: any) -> dict:
+        to_dict(obj: Any) -> dict:
             Abstract method to convert an object to a dictionary.
     """
 
@@ -46,7 +46,7 @@ class StructureAdapter(ABC):
         pass
 
     @abstractmethod
-    def can_handle_instance(self, obj: any) -> bool:
+    def can_handle_instance(self, obj: Any) -> bool:
         """Checks if this adapter can handle the given instance.
 
         Args:
@@ -70,7 +70,7 @@ class StructureAdapter(ABC):
         pass
 
     @abstractmethod
-    def to_dict(self, obj: any) -> dict:
+    def to_dict(self, obj: Any) -> dict:
         """Converts the given object to a dictionary.
 
         Args:
@@ -96,15 +96,15 @@ class PydanticAdapter(StructureAdapter):
     Methods:
         can_handle_class(cls: type) -> bool:
             Checks if the adapter can handle a given class.
-        can_handle_instance(obj: any) -> bool:
+        can_handle_instance(obj: Any) -> bool:
             Checks if the adapter can handle a given instance.
         get_fields(cls: type) -> dict[str, type]:
             Retrieves the fields of a class.
-        to_dict(obj: any) -> dict:
+        to_dict(obj: Any) -> dict:
             Converts a Pydantic model instance to a dictionary.
     """
 
-    def __init__(self, pydantic_module: typing.Any = None):
+    def __init__(self, pydantic_module: Any = None):
         """Initializes a PydanticAdapter instance.
 
         Args:
@@ -146,7 +146,7 @@ class PydanticAdapter(StructureAdapter):
         except TypeError:
             return False
 
-    def can_handle_instance(self, obj: any) -> bool:
+    def can_handle_instance(self, obj: Any) -> bool:
         """Checks if the given object is an instance of a Pydantic model.
 
         Args:
@@ -159,7 +159,7 @@ class PydanticAdapter(StructureAdapter):
             return False
         return isinstance(obj, self.BaseModel)
 
-    def get_fields(self, cls: type) -> dict[str, type]:
+    def get_fields(self, cls: type) -> dict[str, Any]:
         """Retrieves the fields of a Pydantic model.
 
         Args:
@@ -179,7 +179,7 @@ class PydanticAdapter(StructureAdapter):
             extracted[name] = getattr(info, "annotation", getattr(info, "type_", None))
         return extracted
 
-    def to_dict(self, obj: any) -> dict:
+    def to_dict(self, obj: Any) -> dict:
         """Converts a Pydantic model instance to a dictionary.
 
         Args:
@@ -209,11 +209,11 @@ class DataclassAdapter(StructureAdapter):
     Methods:
         can_handle_class(cls: type) -> bool:
             Checks if the adapter can handle a given class.
-        can_handle_instance(obj: any) -> bool:
+        can_handle_instance(obj: Any) -> bool:
             Checks if the adapter can handle a given instance.
         get_fields(cls: type) -> dict[str, type]:
             Retrieves the fields of a class.
-        to_dict(obj: any) -> dict:
+        to_dict(obj: Any) -> dict:
             Converts a dataclass instance to a dictionary.
     """
 
@@ -228,7 +228,7 @@ class DataclassAdapter(StructureAdapter):
         """
         return isinstance(cls, type) and is_dataclass(cls)
 
-    def can_handle_instance(self, obj: any) -> bool:
+    def can_handle_instance(self, obj: Any) -> bool:
         """Checks if the given object is an instance of a dataclass.
 
         Args:
@@ -239,7 +239,7 @@ class DataclassAdapter(StructureAdapter):
         """
         return is_dataclass(obj) and not isinstance(obj, type)
 
-    def get_fields(self, cls: type) -> dict[str, type]:
+    def get_fields(self, cls: type) -> dict[str, Any]:
         """Retrieves the fields of a dataclass.
 
         Args:
@@ -250,7 +250,7 @@ class DataclassAdapter(StructureAdapter):
         """
         return getattr(cls, "__annotations__", {})
 
-    def to_dict(self, obj: any) -> dict:
+    def to_dict(self, obj: Any) -> dict:
         """Converts a dataclass instance to a dictionary.
 
         Args:
@@ -279,9 +279,9 @@ class AdapterRegistry:
             Registers a new adapter.
         clear():
             Clears all registered adapters.
-        get_adapter_for_class(cls: type) -> typing.Optional[StructureAdapter]:
+        get_adapter_for_class(cls: type) -> Optional[StructureAdapter]:
             Retrieves the adapter for a given class.
-        get_adapter_for_instance(obj: any) -> typing.Optional[StructureAdapter]:
+        get_adapter_for_instance(obj: Any) -> Optional[StructureAdapter]:
             Retrieves the adapter for a given instance.
     """
 
@@ -304,7 +304,7 @@ class AdapterRegistry:
         """Clears all registered adapters."""
         self._adapters = []
 
-    def get_adapter_for_class(self, cls: type) -> typing.Optional[StructureAdapter]:
+    def get_adapter_for_class(self, cls: type) -> Optional[StructureAdapter]:
         """Retrieves the adapter for a given class.
 
         Args:
@@ -318,7 +318,7 @@ class AdapterRegistry:
                 return adapter
         return None
 
-    def get_adapter_for_instance(self, obj: any) -> typing.Optional[StructureAdapter]:
+    def get_adapter_for_instance(self, obj: Any) -> Optional[StructureAdapter]:
         """Retrieves the adapter for a given instance.
 
         Args:

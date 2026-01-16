@@ -38,21 +38,28 @@ class TargetConfig:
     max_version: Optional[str] = None
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "TargetConfig":
+    def from_dict(
+        cls, data: Union[Dict[str, Any], "TargetConfig"]
+    ) -> "TargetConfig":  # <--- FIX: Widen input type
         """Creates a TargetConfig instance from a dictionary.
 
         This class method allows creating a TargetConfig object from a dictionary,
         handling potential type conversions and default values.
 
         Args:
-            data (Dict[str, Any]): A dictionary containing the target
-                configuration data.
+            data (Dict[str, Any] | TargetConfig): A dictionary containing the target
+                configuration data or an existing TargetConfig object.
 
         Returns:
             TargetConfig: A TargetConfig object initialized from the data.
         """
         if isinstance(data, cls):
             return data
+
+        if not isinstance(data, dict):
+            raise ValueError(
+                f"Invalid configuration format. Expected dict or TargetConfig, got {type(data)}"
+            )
 
         return cls(
             module=data["module"],

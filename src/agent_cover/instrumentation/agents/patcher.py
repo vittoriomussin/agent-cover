@@ -9,10 +9,12 @@ Key Concept: Context Tracking
     versus *outside* (e.g., during test setup), ensuring accurate metrics.
 """
 
-from typing import Any, Callable, Dict, List, Optional, Tuple
+import logging
+from typing import Any, Callable, Dict, Optional
 
 from agent_cover.context import AgentContextManager
 from agent_cover.instrumentation.base import BaseInstrumentor, PatchManager
+from agent_cover.instrumentation.definitions import TargetList
 from agent_cover.instrumentation.strategies import (
     AsyncContextWrapper,
     AsyncGenContextWrapper,
@@ -20,6 +22,7 @@ from agent_cover.instrumentation.strategies import (
     SyncGenContextWrapper,
     WrapperStrategy,
 )
+from agent_cover.messages import InstrumentationLogger as Log
 from agent_cover.registry import AgentRegistry
 
 from .targets import (
@@ -37,8 +40,10 @@ DEFAULT_STRATEGIES = {
     STRATEGY_ASYNC_GEN: AsyncGenContextWrapper(),
 }
 
+logger = logging.getLogger(__name__)
 
-def _default_targets_provider() -> List[Tuple[str, str, Dict[str, str]]]:
+
+def _default_targets_provider() -> TargetList:
     """Retrieves the default list of agent targets to instrument."""
     return get_agent_targets()
 
@@ -71,7 +76,7 @@ class AgentInstrumentor(BaseInstrumentor):
         patch_manager: Optional[PatchManager] = None,
         module_iterator: Optional[Callable[[], Dict[str, Any]]] = None,
         importer_func: Optional[Callable[[str], Any]] = None,
-        targets_provider: Optional[Callable[[], List[Tuple]]] = None,
+        targets_provider: Optional[Callable[[], TargetList]] = None,
         strategies: Optional[Dict[str, WrapperStrategy]] = None,
     ):
         """Initializes the AgentInstrumentor.
@@ -121,9 +126,11 @@ class AgentInstrumentor(BaseInstrumentor):
                     try:
                         self.importer(mod_name)
                         modules_snapshot = self.module_iterator()
-                    except ImportError:
+                    except ModuleNotFoundError:
+                        Log.log_skip_missing_module(logger, mod_name)
                         continue
-                    except Exception:
+                    except Exception as e:
+                        logger.warning(e, exc_info=True)
                         continue
 
                 if mod_name in modules_snapshot:
@@ -136,8 +143,8 @@ class AgentInstrumentor(BaseInstrumentor):
                         self._patch_agent_runner(cls, method_map)
                         cls._ac_agent_patched = True
 
-            except Exception:
-                pass
+            except Exception as e:
+                logger.warning(e, exc_info=True)
 
         self.is_instrumented = True
 

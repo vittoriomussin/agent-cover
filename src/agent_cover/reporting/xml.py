@@ -11,11 +11,14 @@ Mapping Logic:
       to be covered.
 """
 
+import logging
 import os
 import xml.etree.ElementTree as ET
-from typing import Any, Callable, Dict, Optional, Set
+from typing import Any, Callable, Dict, List, Optional, Set
 
 from agent_cover.utils import get_timestamp
+
+logger = logging.getLogger(__name__)
 
 
 def _default_file_writer(path: str, content: str) -> None:
@@ -71,6 +74,8 @@ def generate_cobertura_xml(
     if writer_func is None:
         writer_func = _default_file_writer
 
+    decision_hits = decision_hits or {}
+
     # Determine timestamp (Timestamp injection)
     ts = timestamp if timestamp is not None else get_timestamp()
 
@@ -84,7 +89,7 @@ def generate_cobertura_xml(
 
     yaml_lines = 0
     yaml_covered = 0
-    if config and config.decisions and decision_hits:
+    if config and config.decisions:
         for dec in config.decisions:
             yaml_lines += len(dec.expected_values)
             hits = decision_hits.get(dec.id, set())
@@ -101,16 +106,38 @@ def generate_cobertura_xml(
     packages = ET.SubElement(root, "packages")
 
     # Package 1: Source Code
-    files_data = {}
+    files_data: Dict[str, List[Dict[str, Any]]] = {}
     for key, meta in file_items.items():
-        parts = key.split(":")
-        fpath = parts[0]
+        # --- ID Parsing Logic ---
+        if key.startswith("RAW:"):
+            # Format: RAW:/path/to/file.py::VAR_NAME
+            fpath = key[4:].split("::")[0]
+        elif key.startswith("FILE:"):
+            # Format: FILE:/path/to/template.jinja2
+            fpath = key[5:]
+        else:
+            # Format: /path/to/file.py:123 or /path/to/file.py:TOOL:name
+            fpath = key.split(":")[0]
+
         if fpath not in files_data:
             files_data[fpath] = []
-        try:
-            lineno = int(parts[1].split("#")[0])
-        except (IndexError, ValueError):
-            lineno = 0
+
+        # --- Line Number Extraction ---
+        # Priority 1: Metadata (Reliable, set by scanners)
+        lineno = meta.get("line_number", 0)
+
+        # Priority 2: ID Parsing (Legacy fallback for old standard IDs)
+        if lineno == 0 and not key.startswith("RAW:") and not key.startswith("FILE:"):
+            try:
+                parts = key.split(":")
+                if len(parts) >= 2:
+                    # Check if second part is a line number (path:123)
+                    candidate = parts[1].split("#")[0]
+                    if candidate.isdigit():
+                        lineno = int(candidate)
+            except (IndexError, ValueError):
+                pass
+
         files_data[fpath].append({"line": lineno, "hit": key in executions})
 
     src_pkg = ET.SubElement(packages, "package")
@@ -168,4 +195,4 @@ def generate_cobertura_xml(
         writer_func(output_file, xml_str)
 
     except Exception as e:
-        print(f"[AgentCover] XML Error: {e}")
+        logger.warning(f"XML Error: {e}", exc_info=True)

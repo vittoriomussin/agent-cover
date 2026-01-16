@@ -7,16 +7,19 @@ executions, render operations, and tool usages within the AgentCover framework.
 import functools
 import importlib
 import inspect
+import logging
 import os
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, Optional
 
 from agent_cover.instrumentation.analyzer import OutputAnalyzer
 from agent_cover.instrumentation.base import BaseInstrumentor, PatchManager
+from agent_cover.instrumentation.definitions import TargetList
+from agent_cover.messages import InstrumentationLogger as Log
 from agent_cover.registry import AgentRegistry
 
 from .targets import get_promptflow_targets
 
-DEBUG = os.getenv("AGENT_COVER_DEBUG", "0") == "1"
+logger = logging.getLogger(__name__)
 
 
 # --- DEFAULT DEPENDENCIES ---
@@ -25,7 +28,7 @@ def _default_importer(mod_name: str):
     return importlib.import_module(mod_name)
 
 
-def _default_targets_provider() -> List[Tuple[str, str, str]]:
+def _default_targets_provider() -> TargetList:
     """Retrieves the default list of PromptFlow targets."""
     return get_promptflow_targets()
 
@@ -63,7 +66,7 @@ class PromptFlowInstrumentor(BaseInstrumentor):
         patch_manager: Optional[PatchManager] = None,
         module_iterator: Optional[Callable[[], Dict[str, Any]]] = None,
         importer_func: Optional[Callable[[str], Any]] = None,
-        targets_provider: Optional[Callable[[], List[Tuple]]] = None,
+        targets_provider: Optional[Callable[[], TargetList]] = None,
     ):
         """Initializes the PromptFlowInstrumentor.
 
@@ -119,9 +122,11 @@ class PromptFlowInstrumentor(BaseInstrumentor):
                     try:
                         self.importer(mod_name)
                         modules_snapshot = self.module_iterator()
-                    except ImportError:
+                    except ModuleNotFoundError:
+                        Log.log_skip_missing_module(logger, mod_name)
                         continue
-                    except Exception:
+                    except Exception as e:
+                        logger.warning(e, exc_info=True)
                         continue
 
                 if mod_name in modules_snapshot:
@@ -136,11 +141,12 @@ class PromptFlowInstrumentor(BaseInstrumentor):
                             patched_count += 1
 
             except Exception as e:
-                if DEBUG:
-                    print(f"[AgentCover] PromptFlow Patch Error ({mod_name}): {e}")
+                logger.warning(
+                    f"PromptFlow Patch Error ({mod_name}): {e}", exc_info=True
+                )
 
-        if DEBUG and patched_count > 0:
-            print(f"[AgentCover] Instrumented {patched_count} PromptFlow internals.")
+        if patched_count > 0:
+            logger.debug(f"Instrumented {patched_count} PromptFlow internals.")
 
         self.is_instrumented = True
 
@@ -167,12 +173,9 @@ class PromptFlowInstrumentor(BaseInstrumentor):
 
                     if canonical_id.startswith("FILE:"):
                         self.registry.register_execution(canonical_id)
-                        if DEBUG:
-                            print(
-                                f"[AgentCover] Rendered Jinja Template: {canonical_id}"
-                            )
-            except Exception:
-                pass
+                        logger.debug(f"Rendered Jinja Template: {canonical_id}")
+            except Exception as e:
+                logger.warning(e, exc_info=True)
 
             return original_func(template, **kwargs)
 
@@ -231,8 +234,8 @@ class PromptFlowInstrumentor(BaseInstrumentor):
                         "line_number": 0,
                     },
                 )
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning(e, exc_info=True)
 
         @functools.wraps(user_func)
         def execution_wrapper(*args, **kwargs):
@@ -242,13 +245,13 @@ class PromptFlowInstrumentor(BaseInstrumentor):
                 if s_file:
                     c_id = f"{os.path.abspath(s_file)}:TOOL:{user_func.__name__}"
                     self.registry.register_execution(c_id)
-            except Exception:
-                pass
+            except Exception as e:
+                logger.warning(e, exc_info=True)
 
             try:
                 self.analyzer.analyze(result)
-            except Exception:
-                pass
+            except Exception as e:
+                logger.warning(e, exc_info=True)
 
             return result
 

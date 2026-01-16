@@ -12,7 +12,7 @@ The report is divided into:
 
 import html
 import os
-from typing import Any, Callable, Dict, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from agent_cover.utils import format_iso_time
 
@@ -100,10 +100,10 @@ def generate_html_report(
     time_str = format_iso_time(timestamp)
 
     # --- 1. PROMPT DATA PREP ---
-    prompts = {k: v for k, v in definitions.items() if v.get("kind") == "PROMPT"}
+    prompts = {k: v for k, v in definitions.items() if v.get("type") == "PROMPT"}
 
     # --- 2. TOOLS DATA PREP ---
-    tools = {k: v for k, v in definitions.items() if v.get("kind") == "TOOL"}
+    tools = {k: v for k, v in definitions.items() if v.get("type") == "TOOL"}
 
     # --- HTML GENERATION ---
 
@@ -250,9 +250,16 @@ def _render_file_table(
             2. A dictionary with execution statistics {"total": int, "executed": int}.
     """
     # Group items by file path
-    files_data = {}
+    files_data: Dict[str, List[Tuple[str, Dict[str, Any]]]] = {}
     for key, meta in items_dict.items():
-        fpath = key.split(":")[0]
+        # --- ID Parsing Logic ---
+        if key.startswith("RAW:"):
+            fpath = key[4:].split("::")[0]
+        elif key.startswith("FILE:"):
+            fpath = key[5:]
+        else:
+            fpath = key.split(":")[0]
+
         if fpath not in files_data:
             files_data[fpath] = []
         files_data[fpath].append((key, meta))

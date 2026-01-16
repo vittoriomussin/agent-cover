@@ -4,6 +4,7 @@ It uses an abstraction layer for the `inspect` module to improve testability and
 """
 
 import inspect
+import logging
 import os
 import sys
 import typing
@@ -15,7 +16,7 @@ from agent_cover.registry import AgentRegistry, get_registry
 
 from .adapters import AdapterRegistry, get_default_adapter_registry
 
-DEBUG = os.getenv("AGENT_COVER_DEBUG", "0") == "1"
+logger = logging.getLogger(__name__)
 
 # --- ABSTRACTION LAYER FOR INSPECT ---
 
@@ -148,9 +149,11 @@ def scan_pydantic_models(
                 try:
                     # Usiamo l'inspector iniettato per le linee di codice
                     lines, start_line = inspector.get_source_lines(val)
-                except Exception:
+                except Exception as e:
+                    logger.warning(e, exc_info=True)
                     start_line = 0
-            except Exception:
+            except Exception as e:
+                logger.warning(e, exc_info=True)
                 # Se get_file fallisce (es. classe built-in o dinamica senza mock), saltiamo
                 continue
 
@@ -161,8 +164,7 @@ def scan_pydantic_models(
                 )
                 count += 1
             except Exception as e:
-                if DEBUG:
-                    print(f"[AgentCover][STRUCT] Skip {name}: {e}")
+                logger.warning(f"[AgentCover][STRUCT] Skip {name}: {e}", exc_info=True)
 
 
 def _analyze_model_fields(
@@ -202,10 +204,9 @@ def _analyze_model_fields(
             decision_id = f"{cls.__name__}.{field_name}"
 
             if decision_id not in existing_ids:
-                if DEBUG:
-                    print(
-                        f"[AgentCover][STRUCT] Auto-discovered decision: {decision_id}"
-                    )
+                logger.debug(
+                    f"[AgentCover][STRUCT] Auto-discovered decision: {decision_id}"
+                )
 
                 new_decision = DecisionConfig(
                     id=decision_id,

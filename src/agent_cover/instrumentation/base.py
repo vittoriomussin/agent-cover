@@ -302,6 +302,7 @@ class BaseInstrumentor(ABC):
         )
 
         # Setup Version Checker
+        self.version_checker: VersionChecker
         if version_checker is None:
             self.version_checker = (
                 DefaultVersionChecker()
@@ -383,7 +384,8 @@ class BaseInstrumentor(ABC):
         for t in raw_targets:
             try:
                 normalized.append(TargetConfig.from_dict(t))
-            except Exception:
+            except Exception as e:
+                logger.warning(e, exc_info=True)
                 continue  # Skip targets that fail to convert
         return normalized
 
@@ -462,7 +464,8 @@ class BaseInstrumentor(ABC):
             key_module = getattr(
                 obj, "__module__", "unknown"
             )  # Get the module of the object
-        except Exception:
+        except Exception as e:
+            logger.warning(e, exc_info=True)
             key_name, key_module = (
                 "unknown",
                 "unknown",

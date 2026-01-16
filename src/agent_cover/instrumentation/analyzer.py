@@ -10,6 +10,7 @@ Flow:
 """
 
 import json
+import logging
 import re
 from typing import Any, Optional
 
@@ -24,6 +25,8 @@ from agent_cover.instrumentation.structures.adapters import (
 
 # Imports for the registry system
 from agent_cover.registry import AgentRegistry, get_registry
+
+logger = logging.getLogger(__name__)
 
 
 class OutputAnalyzer:
@@ -98,8 +101,8 @@ class OutputAnalyzer:
             try:
                 # Try to convert the payload to a dictionary using the adapter
                 data = adapter.to_dict(payload)
-            except Exception:
-                pass
+            except Exception as e:
+                logger.warning(e, exc_info=True)
         elif isinstance(payload, dict):
             # If payload is already a dictionary, use it directly
             data = payload
@@ -121,9 +124,8 @@ class OutputAnalyzer:
                 # If the string looks like a JSON object, attempt to load it
                 if clean_str.startswith("{"):
                     data = json.loads(clean_str)
-            except Exception:
-                # Ignore parsing errors; data remains None or handled as string later
-                pass
+            except Exception as e:
+                logger.warning(e, exc_info=True)
 
         # 2. Matching Logic
         if not self.config.decisions:

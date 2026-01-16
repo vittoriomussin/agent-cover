@@ -40,12 +40,14 @@ Key Features:
 """
 
 import importlib.util
+import logging
 import os
 import sys
 from typing import Callable, Iterator, List, Optional, Tuple
 
-# Flag to enable debug logging, controlled by the environment variable.
-DEBUG = os.getenv("AGENT_COVER_DEBUG", "0") == "1"
+from agent_cover.messages import InstrumentationLogger as Log
+
+logger = logging.getLogger(__name__)
 
 
 # --- DEFAULT IO WRAPPERS ---
@@ -88,8 +90,7 @@ def _default_importer(mod_name: str, file_path: str) -> bool:
             spec.loader.exec_module(module)
             return True
     except Exception as e:
-        if DEBUG:
-            print(f"[AgentCover] Skip import {file_path}: {e}")
+        Log.log_import_error(logger, file_path, e)
     return False
 
 
@@ -120,8 +121,7 @@ def discover_repository_modules(
     if importer_func is None:
         importer_func = _default_importer
 
-    if DEBUG:
-        print(f"[AgentCover] Starting module discovery in: {root_path}")
+    logger.debug(f"Starting module discovery in: {root_path}")
 
     IGNORE_DIRS = {
         ".git",
@@ -163,11 +163,9 @@ def discover_repository_modules(
                         discovered_count += 1
 
                 except Exception as e:
-                    if DEBUG:
-                        print(f"[AgentCover] Discovery Error {full_path}: {e}")
+                    logger.warning(f"Discovery Error {full_path}: {e}", exc_info=True)
                     continue
 
-    if DEBUG:
-        print(
-            f"[AgentCover] Discovery finished. Forced import of {discovered_count} new modules."
-        )
+    logger.debug(
+        f"Discovery finished. Forced import of {discovered_count} new modules."
+    )

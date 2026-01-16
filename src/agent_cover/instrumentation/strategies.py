@@ -7,6 +7,7 @@ synchronous, asynchronous, and generator executions within the agent coverage
 framework.
 """
 
+import logging
 from abc import ABC, abstractmethod
 from collections.abc import Iterator
 from typing import Any, AsyncIterator, Callable
@@ -14,6 +15,8 @@ from typing import Any, AsyncIterator, Callable
 from agent_cover.context import (
     AgentContextManager,  # Importing the AgentContextManager for managing execution context
 )
+
+logger = logging.getLogger(__name__)
 
 
 class WrapperStrategy(ABC):
@@ -151,7 +154,8 @@ class SyncGenContextWrapper(BaseExecutionStrategy):
                 except StopIteration:
                     ctx_manager.reset(token)
                     return
-                except Exception:
+                except Exception as e:
+                    logger.warning(e, exc_info=True)
                     ctx_manager.reset(token)
                     raise
 
@@ -187,7 +191,8 @@ class AsyncGenContextWrapper(BaseExecutionStrategy):
                 except StopAsyncIteration:
                     ctx_manager.reset(token)
                     return
-                except Exception:
+                except Exception as e:
+                    logger.warning(e, exc_info=True)
                     ctx_manager.reset(token)
                     raise
 

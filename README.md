@@ -101,25 +101,6 @@ Agent Cover uses monkey-patching and AST parsing to support the following librar
 
 ---
 
-## Architecture
-
-The system operates in three phases during a test run:
-
-```mermaid
-graph LR
-    A[Static Analysis] -->|Scans Code| B(Inventory Registry)
-    C[Pytest Suite] -->|Runs Tests| D(Runtime Instrumentation)
-    D -->|Intercepts Context| B
-    B -->|Reconciles| E[Coverage Report]
-
-```
-
-1. **Static Analysis:** Upon import, registries are patched to capture definitions of Tools and Prompts.
-2. **Runtime Instrumentation:** Uses `ContextVars` to trace LLM interactions and Tool executions across async boundaries.
-3. **Reconciliation:** Compare the static inventory against runtime events to calculate the coverage ratio.
-
----
-
 ## Contributing
 
 Contributions are welcome. Please ensure all pull requests pass the CI quality gates.

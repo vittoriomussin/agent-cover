@@ -10,6 +10,7 @@ Exposed Functions:
 """
 
 import atexit
+import logging
 import os
 import sys
 from typing import Callable, Optional
@@ -24,6 +25,8 @@ from .instrumentation import (
 from .registry import registry
 from .reporting.html import generate_html_report
 from .reporting.xml import generate_cobertura_xml
+
+logger = logging.getLogger(__name__)
 
 
 # --- ATEXIT ABSTRACTION ---
@@ -92,17 +95,17 @@ def start_coverage(
         discover_repository_modules(root_path=root)
         scan_static_definitions(root_path=root)
     except Exception as e:
-        print(f"[AgentCover] SDK Discovery warning: {e}")
+        logger.warning(f"SDK Discovery warning: {e}", exc_info=True)
 
     # 4. Auto-Save Hook (Mockable)
     if auto_save:
 
         def _exit_handler():
-            print(f"[AgentCover] Process exiting. Generating report in {report_dir}...")
+            logger.debug(f"Process exiting. Generating report in {report_dir}...")
             generate_report(output_dir=report_dir, source_dir=root)
 
         atexit_registrar(_exit_handler)
-        print(f"[AgentCover] 🛡️ Coverage started (Report will be saved to {report_dir})")
+        logger.debug(f"🛡️ Coverage started (Report will be saved to {report_dir})")
 
 
 def generate_report(
@@ -126,8 +129,8 @@ def generate_report(
     if source_dir:
         try:
             scan_static_definitions(root_path=source_dir)
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning(e, exc_info=True)
 
     config = get_config()
 
@@ -153,4 +156,4 @@ def generate_report(
         xml_path,
     )
 
-    print(f"[AgentCover] ✅ Report ready at {os.path.abspath(output_dir)}/index.html")
+    logger.debug(f"✅ Report ready at {os.path.abspath(output_dir)}/index.html")

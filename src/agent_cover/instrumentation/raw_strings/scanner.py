@@ -21,6 +21,7 @@ Examples:
     any runtime string starting with "Hello " and ending with ", buy this!".
 """
 
+import logging
 import os
 import re
 import sys
@@ -28,7 +29,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from agent_cover.registry import AgentRegistry, get_registry
 
-DEBUG = os.getenv("AGENT_COVER_DEBUG", "0") == "1"
+logger = logging.getLogger(__name__)
 
 
 DEFAULT_PREFIXES = ["PROMPT_", "TEMPLATE_", "SYS_MSG_", "SYSTEM_MESSAGE"]
@@ -116,7 +117,8 @@ def _default_source_reader(filepath: str) -> List[str]:
     try:
         with open(filepath, "r", encoding="utf-8") as f:
             return f.readlines()
-    except Exception:
+    except Exception as e:
+        logger.warning(e, exc_info=True)
         return []
 
 
@@ -212,10 +214,9 @@ def scan_raw_string_prompts(
             canonical_id = registry.get_canonical_id(clean_content, raw_id)
 
             if canonical_id not in registry.definitions:
-                if DEBUG:
-                    print(
-                        f"[AgentCover][SCAN] Found {name} at line {line_num} in {mod_file}"
-                    )
+                logger.debug(
+                    f"[AgentCover][SCAN] Found {name} at line {line_num} in {mod_file}"
+                )
                 registry.register_definition(
                     key=canonical_id,
                     kind="PROMPT",
