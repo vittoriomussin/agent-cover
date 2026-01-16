@@ -49,8 +49,8 @@ def test_html_calculates_coverage_percentages():
     writer = MemoryWriter()
 
     definitions = {
-        "file.py:TOOL:tool_ok": {"kind": "TOOL", "preview": "ok"},
-        "file.py:TOOL:tool_ko": {"kind": "TOOL", "preview": "missed"},
+        "file.py:TOOL:tool_ok": {"type": "TOOL", "preview": "ok"},
+        "file.py:TOOL:tool_ko": {"type": "TOOL", "preview": "missed"},
     }
     executions = {"file.py:TOOL:tool_ok"}
 
