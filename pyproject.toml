@@ -18,39 +18,37 @@ packages = [{include = "agent_cover", from = "src"}]
 
 [tool.poetry.dependencies]
 python = "^3.9"
+# Core Dependencies
 pyyaml = "^6.0"
 packaging = "^23.0"
 
-# --- OPTIONAL DEPENDENCIES (Required to create the [dev] group) ---
-# Must be listed here as 'optional = true' to be used in 'extras'
+# --- OPTIONAL INTEGRATIONS (Target Libraries) ---
 langchain = { version = "^0.1", optional = true }
-pytest = { version = "^8.0", optional = true }
-pytest-cov = { version = "^4.1", optional = true }
-mkdocs-material = { version = "^9.0", optional = true }
-mkdocstrings = { version = "^0.24.0", extras = ["python"], optional = true }
-mkdocs-gen-files = { version = "^0.5.0", optional = true }
-pytest-asyncio = { version = "^0.23.0", optional = true }
+llama-index = { version = "^0.10", optional = true }
+promptflow = { version = "^1.0", optional = true }
+openai = { version = "^1.0", optional = true }
 
-[tool.poetry.extras]
-langchain = ["langchain"]
-dev = [
-    "pytest",
-    "pytest-cov",
-    "pytest-asyncio",
-    "mkdocs-material",
-    "mkdocstrings",
-    "mkdocs-gen-files"
-]
-
-[tool.poetry.dev-dependencies]
+[tool.poetry.group.dev.dependencies]
 pytest = "^8.0"
 pytest-cov = "^4.1"
+pytest-asyncio = "^0.23.0"
 ruff = "^0.3.0"
 mypy = "^1.8"
 mkdocs-material = "^9.0"
-mkdocstrings = {extras = ["python"], version = "^0.24.0"}
+mkdocstrings = { version = "^0.24.0", extras = ["python"] }
 mkdocs-gen-files = "^0.5.0"
-pytest-asyncio = "^0.23.0"
+
+# Extra dependencies for local integration tests
+promptflow-tools = "^1.0"
+langchain-openai = "^0.1"
+
+[tool.poetry.extras]
+langchain = ["langchain"]
+llama-index = ["llama-index"]
+promptflow = ["promptflow"]
+openai = ["openai"]
+
+all = ["langchain", "llama-index", "promptflow", "openai"]
 
 [tool.poetry.plugins."pytest11"]
 agent_cover = "agent_cover.plugin"
