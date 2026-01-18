@@ -182,7 +182,6 @@ def test_scanner_heuristics_ignore_short_strings(clean_registry):
         PROMPT_TOO_SHORT = "Hi"  # < 10 chars
         PROMPT_JUST_RIGHT = "Hello World"  # > 10 chars
 
-    # FIX: Must provide source code lines so line number discovery succeeds
     mock_lines = ['PROMPT_TOO_SHORT = "Hi"', 'PROMPT_JUST_RIGHT = "Hello World"']
 
     scan_raw_string_prompts(
@@ -206,7 +205,6 @@ def test_scanner_heuristics_ignore_non_strings(clean_registry):
         PROMPT_TIMEOUT = 30  # Int
         PROMPT_VALID = "Valid string content"
 
-    # FIX: Must provide source code lines
     mock_lines = [
         'PROMPT_CONFIG = {"key": "val"}',
         "PROMPT_TIMEOUT = 30",
@@ -268,7 +266,6 @@ def test_scanner_custom_prefixes_and_suffixes(clean_registry):
         # No match
         RANDOM_VAR = "Ignore me."
 
-    # FIX: Must provide source code lines
     mock_lines = [
         'MY_BOT_GREETING = "Welcome human."',
         'EMAIL_BODY_TEMPLATE_V2 = "Dear {user}, ..."',

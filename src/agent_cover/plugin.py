@@ -139,23 +139,22 @@ def pytest_configure(config):
         if config.option.capture != "no":
             config.option.capture = "no"
 
-        # 2. Configura il logger RADICE del tuo pacchetto
+        # Configure your package's ROOT logger
         pkg_logger = logging.getLogger("agent_cover")
         pkg_logger.setLevel(logging.DEBUG)
 
-        # 3. IMPORTANTE: Stacca il logger dalla gerarchia padre.
-        # Questo impedisce a Pytest o Promptflow di bloccare i tuoi log DEBUG
+        # Detach the logger from the parent hierarchy.
+        # This prevents Pytest or Promptflow from blocking your DEBUG logs.
         pkg_logger.propagate = False
 
-        # 4. Pulisci handler vecchi/ereditati
+        # Clean up old/inherited handlers
         if pkg_logger.hasHandlers():
             pkg_logger.handlers.clear()
 
-        # 5. Crea un nuovo handler su STDOUT (sicuro con flag -s)
+        # Create a new handler on STDOUT (safe with -s flag)
         handler = logging.StreamHandler(sys.stdout)
         handler.setLevel(logging.DEBUG)
 
-        # Aggiungo un colore (Ciano) per farlo saltare all'occhio nel mare di log
         formatter = logging.Formatter("[\033[96mAgentCover\033[0m] %(message)s")
         handler.setFormatter(formatter)
 
@@ -443,12 +442,12 @@ def _print_coverage_table(
         decision_hits: Optional dictionary tracking hits for business decisions.
         color: The color of the terminal section.
     """
-    # 1. Calcola la larghezza del terminale
-    # fallback=(120, 24) serve se il comando viene lanciato in un ambiente non interattivo (es. CI/CD)
+    # 1. Calculate the terminal width
+    # fallback=(120, 24) is useful if the command is run in a non-interactive environment (e.g., CI/CD)
     terminal_width = shutil.get_terminal_size(fallback=(120, 24)).columns
 
-    # 2. Imposta una larghezza minima per evitare che le colonne della tabella si rompano
-    # (Le tue colonne sommano circa 115-120 caratteri, quindi 120 è un buon minimo)
+    # 2. Set a minimum width to prevent table columns from breaking.
+    # (Your columns add up to about 115-120 characters, so 120 is a good minimum.)
     sep_width = max(terminal_width, 120)
 
     style_kwargs = {color: True, "bold": True}

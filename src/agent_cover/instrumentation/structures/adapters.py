@@ -114,10 +114,10 @@ class PydanticAdapter(StructureAdapter):
         self.BaseModel = None
 
         if pydantic_module:
-            # Caso Test: Usiamo il modulo mockato iniettato
+            # Test Case: Using the injected mocked module
             self.BaseModel = getattr(pydantic_module, "BaseModel", None)
         else:
-            # Caso Runtime: Proviamo l'import reale
+            # Runtime Case: Let's try the real import
             try:
                 import pydantic
 
@@ -136,7 +136,7 @@ class PydanticAdapter(StructureAdapter):
         """
         if self.BaseModel is None:
             return False
-        # Verifica robusta per evitare falsi positivi con mock
+        # Robust verification to avoid false positives with mocks
         try:
             return (
                 isinstance(cls, type)
@@ -168,7 +168,7 @@ class PydanticAdapter(StructureAdapter):
         Returns:
             A dictionary of field names and types.
         """
-        # Supporto duale V1 / V2
+        # Dual V1/V2 support
         fields_info = getattr(cls, "model_fields", None)  # Pydantic V2
         if fields_info is None:
             fields_info = getattr(cls, "__fields__", {})  # Pydantic V1
@@ -188,7 +188,7 @@ class PydanticAdapter(StructureAdapter):
         Returns:
             A dictionary representation of the Pydantic model.
         """
-        # Supporto duale V1 / V2 per il dump
+        # Dual V1/V2 dump support
         if hasattr(obj, "model_dump"):
             return obj.model_dump()  # V2
         if hasattr(obj, "dict"):
@@ -262,7 +262,7 @@ class DataclassAdapter(StructureAdapter):
         return asdict(obj)
 
 
-# --- REGISTRY DI CLASSE ---
+# --- CLASS REGISTRY ---
 
 
 class AdapterRegistry:
@@ -288,7 +288,7 @@ class AdapterRegistry:
     def __init__(self):
         """Initializes a new AdapterRegistry instance."""
         self._adapters: list[StructureAdapter] = [
-            PydanticAdapter(),  # Default runtime behavior
+            PydanticAdapter(),
             DataclassAdapter(),
         ]
 
@@ -333,7 +333,7 @@ class AdapterRegistry:
         return None
 
 
-# Singleton di default
+# Default singleton
 _default_adapter_registry = AdapterRegistry()
 
 

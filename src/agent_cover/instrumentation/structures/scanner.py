@@ -126,7 +126,7 @@ def scan_pydantic_models(
             continue
         mod_file = os.path.abspath(mod.__file__)
 
-        # Filtro codice utente
+        # User code filter
         if not mod_file.startswith(root_path) or "site-packages" in mod_file:
             continue
 
@@ -136,7 +136,7 @@ def scan_pydantic_models(
                 continue
 
             try:
-                # Usiamo l'inspector iniettato per ottenere il file
+                # We use the injected inspector to get the file
                 class_file = inspector.get_file(val)
                 class_file = os.path.abspath(class_file)
 
@@ -147,14 +147,14 @@ def scan_pydantic_models(
                     continue
 
                 try:
-                    # Usiamo l'inspector iniettato per le linee di codice
+                    # We use the injected inspector for the lines of code
                     lines, start_line = inspector.get_source_lines(val)
                 except Exception as e:
                     logger.warning(e, exc_info=True)
                     start_line = 0
             except Exception as e:
                 logger.warning(e, exc_info=True)
-                # Se get_file fallisce (es. classe built-in o dinamica senza mock), saltiamo
+                # If get_file fails (e.g. built-in or dynamic class without mocks), we skip
                 continue
 
             try:
@@ -188,15 +188,15 @@ def _analyze_model_fields(
     for field_name, field_type in fields_map.items():
         expected_values = []
 
-        # Gestione Enum
+        # Enum management
         if isinstance(field_type, type) and issubclass(field_type, Enum):
             expected_values = [e.name for e in field_type]
 
-        # Gestione Literal
+        # Literal management
         elif typing.get_origin(field_type) is typing.Literal:
             expected_values = [str(arg) for arg in typing.get_args(field_type)]
 
-        # Gestione Bool
+        # Bool management
         elif field_type is bool:
             expected_values = ["True", "False"]
 

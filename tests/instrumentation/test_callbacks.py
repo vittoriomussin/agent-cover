@@ -68,7 +68,7 @@ def test_callback_chat_model_handling():
         key=canonical_id,
         kind="PROMPT",
         metadata={
-            "class": "StringConstant",  # <--- FIX: Required for _check_raw_strings
+            "class": "StringConstant",
             "regex_pattern": r"Hello\s+AI",
         },
     )
@@ -93,7 +93,7 @@ def test_callback_ignores_unmatched_strings():
         key="specific_prompt",
         kind="PROMPT",
         metadata={
-            "class": "StringConstant",  # <--- FIX: Required to ensure the regex logic actually runs
+            "class": "StringConstant",
             "regex_pattern": r"Must\s+Match\s+This",
         },
     )

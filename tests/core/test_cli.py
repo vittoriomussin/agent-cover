@@ -130,7 +130,7 @@ def test_cli_missing_command_args(capsys):
 @patch("shutil.rmtree")
 @patch("tempfile.mkdtemp")
 @patch("builtins.open", new_callable=mock_open)
-@patch("os.path.exists")  # FIX 3: Mock exists check to ensure cleanup triggers
+@patch("os.path.exists")
 def test_cli_cleanup_on_exception(
     mock_exists, mock_file, mock_mkdtemp, mock_rmtree, mock_subprocess, mock_gettext
 ):

@@ -21,14 +21,11 @@ TYPE_FUNCTION = "function"
 
 SUPPORTED_PROVIDERS: TargetList = [
     # --- OpenAI v1.x / v2.x (Chat Completions) ---
-    # [PRIORITY 1] Deep Path (File fisico confermato dalla diagnostica)
-    # Rimuoviamo min_version per assicurarci che venga sempre tentato
     {
         "module": "openai.resources.chat.completions.completions",
         "class_name": "Completions.create",
         "params": {"type": TYPE_CLASS_METHOD},
     },
-    # [PRIORITY 2] Package Path (Wrapper usato in alcune versioni)
     {
         "module": "openai.resources.chat.completions",
         "class_name": "Completions.create",

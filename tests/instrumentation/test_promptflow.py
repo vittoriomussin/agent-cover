@@ -112,7 +112,7 @@ def test_pf_patcher_tool_decorator(clean_registry):
     defs = clean_registry.definitions
     tool_id = next((k for k in defs if "my_custom_tool" in k), None)
     assert tool_id is not None
-    # FIXED: Registry stores 'kind' parameter under the key 'type'
+
     assert defs[tool_id]["type"] == "TOOL"
 
     # Verify Execution Registration

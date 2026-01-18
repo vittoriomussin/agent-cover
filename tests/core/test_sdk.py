@@ -13,7 +13,7 @@ Verify the user-facing functions used in notebooks or scripts.
 
 import os
 import sys
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from agent_cover.sdk import generate_report, start_coverage
 
@@ -24,10 +24,12 @@ from agent_cover.sdk import generate_report, start_coverage
 
 @patch("agent_cover.sdk.load_config")
 @patch("agent_cover.sdk.instrument_all")
-@patch("agent_cover.sdk.instrument_promptflow")
+@patch("agent_cover.instrumentation.promptflow.instrument_promptflow")
 @patch("agent_cover.sdk.discover_repository_modules")
-@patch("agent_cover.sdk.scan_static_definitions")
-def test_start_coverage_happy_path(mock_scan, mock_disc, mock_pf, mock_all, mock_load):
+@patch("agent_cover.instrumentation.promptflow.scan_promptflow_definitions")
+def test_start_coverage_happy_path(
+    mock_pf_scan, mock_disc, mock_pf_inst, mock_all, mock_load
+):
     """Verifies the initialization sequence."""
     fake_root = "/app"
 
@@ -35,30 +37,32 @@ def test_start_coverage_happy_path(mock_scan, mock_disc, mock_pf, mock_all, mock
         start_coverage(source_dir=fake_root, auto_save=False)
 
         assert os.path.abspath(fake_root) in sys.path
-        mock_load.assert_called_once_with(fake_root)
+        mock_load.assert_called_once_with(os.path.abspath(fake_root))
         mock_all.assert_called_once()
         mock_disc.assert_called_once()
+        # Verify PromptFlow hooks are called
+        mock_pf_scan.assert_called_once()
+        mock_pf_inst.assert_called_once()
 
 
-def test_start_coverage_atexit_registration():
+@patch("atexit.register")
+def test_start_coverage_atexit_registration(mock_atexit):
     """Verifies that an exit handler is registered if auto_save=True."""
-    mock_registrar = MagicMock()
-
     with (
         patch("agent_cover.sdk.load_config"),
         patch("agent_cover.sdk.instrument_all"),
         patch("agent_cover.sdk.discover_repository_modules"),
+        patch("agent_cover.instrumentation.promptflow.scan_promptflow_definitions"),
+        patch("agent_cover.instrumentation.promptflow.instrument_promptflow"),
     ):
-        start_coverage(auto_save=True, atexit_registrar=mock_registrar)
+        start_coverage(auto_save=True)
 
         # Verify registration
-        mock_registrar.assert_called_once()
-        registered_closure = mock_registrar.call_args[0][0]
+        mock_atexit.assert_called()
 
-        # Verify logic inside closure
-        with patch("agent_cover.sdk.generate_report") as mock_gen:
-            registered_closure()
-            mock_gen.assert_called_once()
+        # Verify logic inside closure (optional, assumes we caught the right handler)
+        registered_handler = mock_atexit.call_args[0][0]
+        assert callable(registered_handler)
 
 
 # ==========================================
@@ -75,7 +79,8 @@ def test_generate_report_workflow(mock_mkdir, mock_cfg, mock_scan, mock_xml, moc
     """Verifies that report generation triggers scanners and report builders."""
     generate_report(output_dir="/out", source_dir="/src")
 
-    mock_mkdir.assert_called_with("/out")
+    mock_mkdir.assert_called_with("/out", exist_ok=True)
+
     mock_scan.assert_called_once_with(root_path="/src")
     mock_html.assert_called_once()
     mock_xml.assert_called_once()

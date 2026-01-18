@@ -24,7 +24,7 @@ from typing import Any, Callable, Dict, List, Optional
 try:
     from langchain_core.callbacks import BaseCallbackHandler
 except ImportError:
-    # Fallback se LangChain non è installato
+    # Fallback if LangChain is not installed
     class BaseCallbackHandler:  # type: ignore[no-redef]
         """Dummy handler for environments without LangChain."""
 

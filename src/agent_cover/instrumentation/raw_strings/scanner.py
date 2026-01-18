@@ -141,7 +141,7 @@ def _find_variable_line_number(var_name: str, lines: List[str]) -> int:
 
 def scan_raw_string_prompts(
     registry: Optional[AgentRegistry] = None,
-    root_path: Optional[str] = None,  # <--- INIEZIONE CWD
+    root_path: Optional[str] = None,
     module_iterator: Optional[Callable[[], Dict[str, Any]]] = None,
     source_reader: Optional[Callable[[str], List[str]]] = None,
 ) -> None:

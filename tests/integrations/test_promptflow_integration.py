@@ -10,8 +10,8 @@ import os
 import pytest
 
 # --- CHECK AVAILABILITY ONLY ---
-# Usiamo questi import solo per decidere se saltare i test.
-# NON li useremo per l'esecuzione, perché sarebbero riferimenti "stale" (non patchati).
+# We only use these imports to decide whether to skip tests.
+# We will NOT use them for execution, because they would be "stale" (unpatched) references.
 try:
     import promptflow  # noqa
 
@@ -24,9 +24,9 @@ from agent_cover.instrumentation.promptflow import scan_promptflow_definitions
 from agent_cover.registry import get_registry
 
 
-# Helper per importare dinamicamente la funzione corretta DOPO la strumentazione
+# Helper to dynamically import the correct function AFTER instrumentation
 def get_patched_render_function():  # noqa: D103
-    # Tenta i vari percorsi di PromptFlow (cambiano spesso tra le versioni)
+    # Try various PromptFlow paths (they often change between versions)
     try:
         from promptflow.tools.common import render_jinja_template
 
@@ -95,11 +95,11 @@ def test_promptflow_end_to_end_lifecycle(setup_pf_env):
     assert expected_id in registry.definitions
 
     # 2. RUNTIME INSTRUMENTATION
-    # Questo patcha sys.modules['promptflow.tools.common'].render_jinja_template
+    # This patches sys.modules['promptflow.tools.common'].render_jinja_template
     instrument_promptflow(registry=registry)
 
     # 3. EXECUTION (Render Template)
-    # IMPORTANTE: Otteniamo il riferimento alla funzione ORA, dopo la strumentazione.
+    # We get the function reference now, after the instrumentation.
     render_func = get_patched_render_function()
     if render_func is None:
         pytest.skip("Could not find render_jinja_template to test")
@@ -124,13 +124,13 @@ def test_promptflow_tool_decorator_tracking():
     instrument_promptflow(registry=registry)
 
     # 2. IMPORT DECORATOR
-    # Otteniamo il decoratore ORA, così otteniamo la versione patchata
+    # Let's get the decorator now, so we get the patched version
     tool_decorator = get_patched_tool_decorator()
     if tool_decorator is None:
         pytest.skip("Could not find @tool decorator")
 
     # 3. DEFINE TOOL
-    # Usiamo il decoratore recuperato dinamicamente
+    # We use the dynamically retrieved decorator
     @tool_decorator
     def my_pf_integration_tool(input_val: str):
         return f"Processed {input_val}"

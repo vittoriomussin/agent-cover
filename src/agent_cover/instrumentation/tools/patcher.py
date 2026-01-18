@@ -222,7 +222,6 @@ class ToolInstrumentor(BaseInstrumentor):
         Args:
             tool_instance: The instance of the tool being used.
         """
-        # [CRITICAL FIX] Check context before recording!
         # This prevents false positives when tools are used in isolation (e.g. unit tests).
         if self.context_manager and not self.context_manager.is_active():
             return

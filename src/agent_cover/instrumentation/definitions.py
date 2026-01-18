@@ -38,9 +38,7 @@ class TargetConfig:
     max_version: Optional[str] = None
 
     @classmethod
-    def from_dict(
-        cls, data: Union[Dict[str, Any], "TargetConfig"]
-    ) -> "TargetConfig":  # <--- FIX: Widen input type
+    def from_dict(cls, data: Union[Dict[str, Any], "TargetConfig"]) -> "TargetConfig":
         """Creates a TargetConfig instance from a dictionary.
 
         This class method allows creating a TargetConfig object from a dictionary,

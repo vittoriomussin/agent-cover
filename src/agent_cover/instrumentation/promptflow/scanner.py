@@ -52,8 +52,8 @@ def _default_file_reader(path: str) -> str:
 def scan_promptflow_definitions(
     root_path: Optional[str] = None,
     registry: Optional[AgentRegistry] = None,
-    walker_func: Optional[Callable] = None,  # <--- FS WALKER INJECTION
-    file_reader: Optional[Callable] = None,  # <--- FILE READER INJECTION
+    walker_func: Optional[Callable] = None,
+    file_reader: Optional[Callable] = None,
 ):
     """Scans for PromptFlow YAML files.
 

@@ -91,9 +91,7 @@ class AgentCoverage:
         inspection_provider: Optional[InspectionProvider] = None,
         targets_provider_map: Optional[Dict[str, Callable]] = None,
         version_checker: Optional[VersionChecker] = None,
-        stack_walker: Optional[
-            Callable[[Any], Iterator[Any]]
-        ] = None,  # <--- NEW PARAMETER
+        stack_walker: Optional[Callable[[Any], Iterator[Any]]] = None,
     ):
         """Starts the instrumentation process.
 
@@ -125,7 +123,7 @@ class AgentCoverage:
             module_iterator=module_iterator,
             inspection_provider=inspection_provider,
             targets_provider_map=targets_provider_map,
-            stack_walker=stack_walker,  # <--- PASSING DOWN
+            stack_walker=stack_walker,
         )
 
         # Apply the version checker if provided (e.g., Mock for tests).

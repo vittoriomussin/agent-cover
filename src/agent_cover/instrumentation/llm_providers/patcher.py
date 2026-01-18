@@ -133,9 +133,9 @@ class LLMProviderInstrumentor(BaseInstrumentor):
         self,
         registry: Optional[AgentRegistry] = None,
         analyzer: Optional[OutputAnalyzer] = None,
-        patch_manager: Optional[PatchManager] = None,  # <--- Added PatchManager
+        patch_manager: Optional[PatchManager] = None,
         importer_func: Optional[Callable[[str], Any]] = None,
-        module_iterator: Optional[Callable[[], Dict[str, Any]]] = None,  # <--- DI
+        module_iterator: Optional[Callable[[], Dict[str, Any]]] = None,
         targets_provider: Optional[Callable[[], TargetList]] = None,
         extractors: Optional[List[PayloadExtractor]] = None,
     ):
@@ -152,7 +152,7 @@ class LLMProviderInstrumentor(BaseInstrumentor):
         """
         super().__init__(
             registry=registry,
-            patch_manager=patch_manager,  # <--- Passed to super
+            patch_manager=patch_manager,
             importer_func=importer_func,
             module_iterator=module_iterator,
         )

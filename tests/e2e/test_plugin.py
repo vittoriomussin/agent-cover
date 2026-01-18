@@ -14,8 +14,8 @@ from agent_cover import plugin
 
 
 def test_pytest_plugin_end_to_end(pytester):
-    """Crea un file di test temporaneo, un file di configurazione e lancia pytest per verificare che il plugin generi il report."""
-    # 1. Crea il file di configurazione agent-cover.yaml
+    """Create a temporary test file, a configuration file, and run pytest to verify that the plugin generates the report."""
+    # 1. Create the agent-cover.yaml configuration file
     pytester.makefile(
         ".yaml",
         **{
@@ -28,36 +28,31 @@ def test_pytest_plugin_end_to_end(pytester):
         },
     )
 
-    # 2. Crea un file python finto che simula l'agente
+    # 2. Create a mock python file that simulates the agent
     pytester.makepyfile("""
         import pytest
-        from agent_cover.sdk import start_coverage # Se vuoi testare l'SDK o basarti sull'auto-discovery
+        from agent_cover.sdk import start_coverage # If you want to test the SDK or rely on auto-discovery
 
-        # Simuliamo una classe che verrà instrumentata (dovrebbe matchare i target reali o mockati)
+        # Let's simulate a class that will be instrumented (it should match the real or mocked targets)
         class MockAgent:
             def invoke(self, inputs):
                 return {"response": "Hello"}
 
         def test_agent_run():
             agent = MockAgent()
-            # In uno scenario reale, MockAgent sarebbe una classe supportata (es. LangChain)
-            # Qui potresti dover mockare sys.modules nel conftest del pytester se non installi le lib vere
+            # In a real-world scenario, MockAgent would be a supported class (e.g., LangChain)
+            # Here, you may need to mock sys.modules in the pytester conftest if you don't install the real libs
             res = agent.invoke("hi")
             assert res['response'] == 'Hello'
     """)
 
-    # 3. Lancia pytest con i flag del plugin
-    # Nota: Poiché stiamo testando il plugin stesso, dobbiamo assicurarci che sia caricato.
-    # Spesso basta installare il pacchetto in editable mode, oppure passarlo via path.
+    # 3. Run pytest with plugin flags
     result = pytester.runpytest("--agent-cov", "--agent-cov-json=report.json")
 
-    # 4. Verifica che i test siano passati
+    # 4. Verify that the tests have passed
     result.assert_outcomes(passed=1)
 
-    # 5. Verifica che il report sia stato creato (se l'instrumentazione ha funzionato)
-    # Nota: Questo test specifico potrebbe fallire se 'MockAgent' non è nei target supportati.
-    # Per i test funzionali, è meglio usare l'SDK start_coverage o creare classi che mimano
-    # la struttura di LangChain/LlamaIndex nei path attesi.
+    # 5. Verify that the report was created (if the instrumentation worked)
 
 
 # ==========================================

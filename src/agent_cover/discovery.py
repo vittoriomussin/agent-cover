@@ -96,8 +96,8 @@ def _default_importer(mod_name: str, file_path: str) -> bool:
 
 def discover_repository_modules(
     root_path: Optional[str] = None,
-    walker_func: Optional[Callable] = None,  # <--- INJECTION FILE SYSTEM WALKER
-    importer_func: Optional[Callable] = None,  # <--- INJECTION MODULE IMPORTER
+    walker_func: Optional[Callable] = None,
+    importer_func: Optional[Callable] = None,
 ):
     """Recursively explores a directory to find Python files and force their import.
 

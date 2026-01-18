@@ -95,8 +95,6 @@ class CustomNameTool:
     """A tool that uses a custom attribute for its name."""
 
     def __init__(self):  # noqa D107
-        # FIX: Metadata deve essere un oggetto con attributi, NON un dizionario.
-        # AgentCover usa getattr(), che non funziona sulle chiavi dei dizionari.
         class Metadata:
             id = "custom_search"
 
