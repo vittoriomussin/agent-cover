@@ -22,16 +22,6 @@ Variables defined inside functions (local scope) are invisible to the scanner an
 2.  **Regex Generation:** It converts the string content into a robust regex (handling whitespace and f-string placeholders like `{user}`).
 3.  **Runtime Match:** When the LLM is called, the Callback Handler checks if the input text matches these regexes.
 
-```mermaid
-graph LR
-    Source[User Code] -- "PROMPT_X = '...'" --> Scanner[RawStringScanner]
-    Scanner -- 1. Generate Regex --> Registry[(AgentRegistry)]
-
-    Runtime[LLM Callback] -- 2. Input Text --> Matcher{Regex Match?}
-    Registry -- Patterns --> Matcher
-    Matcher -- Yes --> Execution[Mark Covered]
-
-```
 
 ## Usage
 

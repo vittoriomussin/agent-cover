@@ -23,16 +23,6 @@ It ensures the environment is fully populated before instrumentation begins.
 It performs a "forced import" strategy to trigger **Import-Time Side Effects** (like decorators registering tools)
 without executing the actual agent logic.
 
-```mermaid
-graph LR
-    FS[File System] --> Walker[Discovery Walker]
-    Walker -->|Found .py| Importer[Safe Importer]
-    Importer -->|Load| Mem[sys.modules]
-
-    Mem -.->|Inspect| Scanners[Static Scanners]
-    Mem -.->|Patch| Patchers[Instrumentors]
-
-```
 
 Key Features:
 - **Smart Filtering**: Automatically ignores `.git`, `venv`, `node_modules`, etc.

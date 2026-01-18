@@ -3,23 +3,23 @@ name: Release Pipeline
 on:
   push:
     branches:
-      - main      # Rilascio DEV su TestPyPI ad ogni merge su main
+      - main      # Release DEV to TestPyPI with every merge to main
     tags:
-      - "v*"      # Rilascio STABILE su PyPI Ufficiale solo coi tag
+      - "v*"      # STABLE release on Official PyPI with tags only
 
 permissions:
   contents: read
 
 jobs:
   # ------------------------------------------------------------------
-  # 1. TEST PYPI (DEV RELEASES) - Gira su ogni push a main
+  # 1. TEST PYPI (DEV RELEASES)
   # ------------------------------------------------------------------
   publish-to-testpypi:
     name: Publish Dev Build to TestPyPI
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
-      id-token: write  # NECESSARIO per Trusted Publishing
+      id-token: write
       contents: read
 
     environment:
@@ -29,7 +29,7 @@ jobs:
     steps:
     - uses: actions/checkout@v4
       with:
-        fetch-depth: 0 # Importante per avere la history dei commit
+        fetch-depth: 0
 
     - name: Set up Python
       uses: actions/setup-python@v5
@@ -37,7 +37,7 @@ jobs:
         python-version: "3.12"
 
     - name: Install build tools
-      run: pip install build tomlkit # tomlkit serve per modificare il toml
+      run: pip install build tomlkit # tomlkit is used to modify the toml
 
     # --- MAGIC STEP: Dynamic Versioning ---
     - name: Patch Version for Dev Release
@@ -64,10 +64,9 @@ jobs:
       uses: pypa/gh-action-pypi-publish@release/v1
       with:
         repository-url: https://test.pypi.org/legacy/
-        # Non serve skip-existing perché la versione è unica grazie al timestamp/sha
 
   # ------------------------------------------------------------------
-  # 2. OFFICIAL PYPI (STABLE RELEASES) - Gira solo sui TAG
+  # 2. OFFICIAL PYPI (STABLE RELEASES)
   # ------------------------------------------------------------------
   publish-to-pypi:
     name: Publish Stable to PyPI

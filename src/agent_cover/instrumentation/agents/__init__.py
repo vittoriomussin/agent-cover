@@ -17,20 +17,6 @@ When you run `agent.invoke(...)`, this instrumentor wraps the call to ensure tha
 subsequent tool usage or prompt formatting is correctly attributed to the agent run,
 ignoring calls made during test setup.
 
-```mermaid
-graph TD
-    UserCode[User Test] -->|Calls invoke| AgentWrapper
-
-    subgraph "Agent Instrumentation"
-        AgentWrapper[Wrapper] -->|1. Set Active| Context[AgentContextManager]
-        AgentWrapper -->|2. Run Original| RealAgent[Real Agent Code]
-        RealAgent -->|Calls Tools/Prompts| OtherInst[Other Instrumentors]
-        AgentWrapper -->|3. Reset| Context
-    end
-
-    OtherInst -.->|Checks Context| Context
-
-```
 
 ## Usage
 

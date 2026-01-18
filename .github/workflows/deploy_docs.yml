@@ -1,16 +1,15 @@
-name: Build Docs (Private Artifact)
+name: Deploy Docs
 
 on:
   push:
     branches: ["main"]
-  # Utile per lanciarlo manualmente dalla tab Actions senza dover fare push
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  build-and-package:
+  deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,18 +23,15 @@ jobs:
       - name: Install dependencies
         run: |
           pip install --upgrade pip
-          # AGGIUNTO: mkdocs-literate-nav e mkdocs-section-index
+          # Installa mkdocs e i plugin necessari (incluso il tuo pacchetto)
           pip install mkdocs-material mkdocstrings[python] mkdocs-gen-files mkdocs-literate-nav mkdocs-section-index
-          # Installiamo la tua libreria
           pip install .
 
       - name: Build Site
         run: mkdocs build
-        # Questo comando genera la cartella statica 'site/'
 
-      - name: Upload Documentation Artifact
-        uses: actions/upload-artifact@v4
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v3
         with:
-          name: documentation-html
-          path: site/
-          retention-days: 5 # I file vengono cancellati dopo 5 giorni per risparmiare spazio
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site

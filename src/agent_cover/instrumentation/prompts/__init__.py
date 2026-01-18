@@ -16,16 +16,6 @@ This module links these two states.
 1.  **Init Strategy**: Patches `__init__`. Calculates a hash of the template text to create a stable ID, linking runtime objects to static files.
 2.  **Execution Strategy**: Patches `format`. Registers usage when the prompt is filled with variables.
 
-```mermaid
-graph LR
-    Code[Source Code] -- defines --> PromptInit["Prompt(__init__)"]
-    PromptInit -- Registers --> Def[Registry Definition]
-
-    Agent[Agent Loop] -- formats --> PromptExec["Prompt(format)"]
-    PromptExec -- Checks Context --> Exec{Active?}
-    Exec -- Yes --> Hit[Registry Execution]
-
-```
 
 ## Usage
 

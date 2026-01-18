@@ -14,18 +14,6 @@ This is the **Sink** of the data pipeline. It is strictly read-only regarding th
 
 It merges the *Static Definitions* (what exists) with the *Runtime Executions* (what ran) to calculate coverage percentages.
 
-```mermaid
-graph LR
-    Reg[Registry Data] --> Generator
-    Conf[Config Rules] --> Generator
-
-    Generator --> HTML[HTML Report]
-    Generator --> XML[Cobertura XML]
-
-    HTML -.->|Visualizes| Browser
-    XML -.->|Integrates| CI_CD[GitLab/Jenkins]
-
-```
 
 ## Usage
 

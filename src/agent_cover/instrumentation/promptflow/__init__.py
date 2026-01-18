@@ -19,18 +19,6 @@ The instrumentation works in two phases to link static files to runtime executio
 1.  **Static Phase**: Parses `flow.dag.yaml`. Finds nodes of type `prompt`. Registers the associated Jinja file content hash as a coverage target.
 2.  **Runtime Phase**: Patches the internal `render_jinja_template`. When executed, we hash the template content and match it back to the ID registered in phase 1.
 
-```mermaid
-graph TD
-    YAML[flow.dag.yaml] -- points to --> File[template.jinja2]
-    Scanner -- reads --> YAML
-    Scanner -- registers --> RegID[Registry: FILE:template.jinja2]
-
-    Runtime -- renders --> String["Hello World"]
-    Patcher -- hashes --> Hash[Hash: abc1234]
-
-    Hash -.->|Content Match| RegID
-
-```
 
 ## Usage
 

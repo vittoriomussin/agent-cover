@@ -15,20 +15,6 @@ feeds the **Verification Layer**.
 
 It wraps the synchronous and asynchronous API calls to LLM providers. It does not alter the response returned to your application, but "siphons" a copy of the text to the Analyzer.
 
-```mermaid
-graph TD
-    Agent -->|Call API| Wrapper
-
-    subgraph "LLM Instrumentation"
-        Wrapper -->|1. Forward Call| Cloud[OpenAI / LLM]
-        Cloud -->|2. Return Text| Wrapper
-        Wrapper -->|3. Extract Payload| Extractor[PayloadExtractor]
-        Extractor -->|4. Analyze| Analyzer[OutputAnalyzer]
-    end
-
-    Analyzer -->|Match?| DecisionHits[(Decision Hits)]
-
-```
 
 ## Usage
 

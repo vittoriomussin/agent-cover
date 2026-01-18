@@ -1,4 +1,4 @@
-# Agent Cover
+# 🛡️ Agent Cover
 
 [![PyPI version](https://badge.fury.io/py/agent-cover.svg)](https://badge.fury.io/py/agent-cover)
 [![Tests](https://github.com/vittoriomussin/agent-cover/actions/workflows/test.yml/badge.svg)](https://github.com/vittoriomussin/agent-cover/actions/workflows/test.yml)
@@ -7,33 +7,36 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Code style: ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
-**Agent Cover** is a framework-agnostic testing utility designed for LLMOps. It provides **Logical Coverage** metrics for LLM Agents, verifying that test suites adequately exercise the agent's capabilities, such as tool usage, prompt templates, and decision branches.
+**Agent Cover** is an observability and testing framework designed for LLMOps. Unlike traditional tools that measure executed lines of code, Agent Cover measures the **Logical Coverage** of your Agent.
 
-[**Read the Documentation**](https://vittoriomussin.github.io/agent-cover/)
+It verifies that your test suite actually exercises the agent's capabilities: its **Prompts**, its **Tools**, and its **Business Decision** branches.
 
----
-
-## The Problem
-
-Traditional code coverage tools (like `coverage.py`) measure executed Python lines. However, in LLM-based applications, "line coverage" is an insufficient metric for reliability. An agent might execute 100% of the codebase while failing to utilize specific tools or ignoring critical prompt instructions.
-
-**Agent Cover** bridges this gap by introducing **Decision Coverage**:
-1.  **Static Inventory:** Analyzes the codebase to identify all available capabilities (Tools, Prompts, Structured Outputs).
-2.  **Runtime Instrumentation:** Monitors execution during tests to verify which capabilities are actually invoked by the LLM.
-
-## Key Features
-
-* **Automated Capability Discovery:** Uses static analysis to map the application's surface area (tools, prompts) without manual configuration.
-* **Framework Agnostic:** Native support for major ecosystems including LangChain, LlamaIndex, PromptFlow, and the official OpenAI SDK.
-* **Detailed Reporting:** Generates HTML reports visualization of coverage gaps.
-* **Pytest Integration:** Seamless integration via the `--agent-cov` flag.
-* **CI/CD Enforceable:** Can be configured to fail pipelines if logical coverage falls below defined thresholds.
+[**📚 Read the Documentation**](https://vittoriomussin.github.io/agent-cover/)
 
 ---
 
-## Installation
+## 📉 The Gap in LLM Testing
 
-Install the package from PyPI:
+Traditional tools (like `coverage.py`) measure Python execution. However, in LLM-based applications, "line coverage" creates a false sense of security.
+
+> **The Scenario:** Your agent has a tool `refund_user` and a prompt instruction to "Ask for confirmation".
+>
+> **The Problem:** Your test runs the code, but the LLM *decides* to skip the tool or ignore the prompt. Standard coverage says **100%**. Agent Cover says **0% Tool Coverage**.
+
+## 🚀 How It Works
+
+Agent Cover operates on a hybrid "Static + Runtime" model:
+
+1.  **🔍 Inventory Scan (Static):** Before tests run, it scans your codebase to build a map of "Logical Assets":
+    * **Prompts:** LangChain objects, Jinja2 templates, and raw global strings.
+    * **Tools:** Functions decorated with `@tool` or inheriting from `BaseTool`.
+    * **Decisions:** Automatically derives coverage rules from your **Pydantic** models (Enums, Literals, Booleans).
+
+2.  **⚡ Instrumentation (Runtime):** It hooks into the execution lifecycle (LangChain, LlamaIndex, OpenAI, PromptFlow) to verify if those assets were actually used by the LLM.
+
+---
+
+## 📦 Installation
 
 ```bash
 pip install agent-cover
@@ -49,67 +52,80 @@ pip install "agent-cover[dev]"
 
 ---
 
-## Quick Start
+## ⚡ Quick Start
 
-Agent Cover supports a **Test-Driven Discovery** workflow. It can be used to generate an inventory of an existing application to guide the creation of integration tests.
+### 1. Configuration (Optional but Recommended)
 
-### 1. Create a Mapping Test
+Create an `agent-cover.yaml` to define your Business Logic requirements.
 
-Create a minimal test file that imports your agent's core logic. This allows the static analyzer to inspect the registered components.
-
-```python
-# tests/test_inventory.py
-def test_map_application():
-    # Importing the module triggers the static analysis registry
-    from my_llm_app import agent_graph
-    assert True
+```yaml
+# agent-cover.yaml
+decisions:
+  - id: intent_classification
+    description: "Ensure the agent triggers all support paths"
+    target_field: intent
+    expected_values: ["REFUND", "TECH_SUPPORT", "SALES"]
 
 ```
 
-### 2. Execute with Coverage
+### 2. Run with Pytest
 
-Run pytest using the agent-cover plugin:
+Simply add the `--agent-cov` flag to your existing test run.
 
 ```bash
-pytest tests/test_inventory.py --agent-cov
+pytest --agent-cov --agent-cov-html=coverage_report
 
 ```
 
-### 3. Analyze the Report
+### 3. View the Report
 
-The tool will output an inventory of detected components:
+Open `coverage_report/index.html`. You will see:
 
-* **Prompts:** 12 detected
-* **Tools:** 4 detected (e.g., `search_db`, `calculator`)
-* **Coverage:** 0%
-
-This inventory serves as a baseline requirement list for the integration test suite.
+* **Prompt Coverage:** Which templates were formatted and sent to the LLM.
+* **Tool Coverage:** Which tools the LLM actually decided to call.
+* **Decision Coverage:** Which logical branches (e.g., `REFUND` vs `SALES`) were observed in the output.
 
 ---
 
-## Supported Frameworks
+## 🔌 Supported Frameworks
 
-Agent Cover uses monkey-patching and AST parsing to support the following libraries:
+Agent Cover dynamically patches these libraries to intercept logical events.
 
 | Framework | Status | Features Tracked |
 | --- | --- | --- |
-| **LangChain** | Supported | Tools, Chains, Callbacks, Pydantic Parsers |
-| **LlamaIndex** | Supported | Tools |
-| **OpenAI SDK** | Supported | ChatCompletions, Function Calling |
-| **PromptFlow** | Supported | Nodes, Flows, Tools |
-| **Raw Python** | Supported | Regex-based Prompt Discovery |
+| **LangChain** | ✅ | Chains, Agents, Tools, Callbacks, Pydantic Parsers |
+| **LlamaIndex** | ✅ | AgentRunner, FunctionTools, Prompts |
+| **OpenAI SDK** | ✅ | ChatCompletions, Function Calling (Raw Strings) |
+| **PromptFlow** | ✅ | Flow Nodes, Jinja Templates, Python Tools |
+| **Pydantic** | ✅ | Auto-generation of decision rules from Models |
 
 ---
 
-## Contributing
+## 🛠 Advanced Usage: Microsoft PromptFlow
 
-Contributions are welcome. Please ensure all pull requests pass the CI quality gates.
+PromptFlow executes nodes in separate worker processes, which breaks standard coverage tools. Agent Cover includes a dedicated CLI wrapper to handle multi-process aggregation.
+
+Instead of running `pf run`, wrap your command:
+
+```bash
+# Injects instrumentation into all child worker processes
+agent-cover run --source-dir ./src -- pf run create --flow ./my_flow --data data.jsonl
+
+```
+
+This will automatically aggregate coverage data from all parallel workers into a single report.
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! Please ensure all pull requests pass the CI quality gates.
 
 1. Clone the repository.
 2. Install development dependencies: `pip install -e ".[dev]"`
 3. Install pre-commit hooks: `pre-commit install`
 4. Run the test suite: `pytest`
 
-## License
+## 📄 License
 
 This project is licensed under the MIT License.

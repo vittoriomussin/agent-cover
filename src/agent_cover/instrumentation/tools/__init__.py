@@ -16,19 +16,6 @@ It applies a dual-patching strategy:
 1.  **Init Patch:** Captures the tool's definition location (File/Line) when instantiated.
 2.  **Execution Patch:** Intercepts `_run` / `invoke`. If the [AgentContext][agent_cover.context] is active, it registers a "hit".
 
-```mermaid
-graph TD
-    App[Agent Runtime] -->|Calls Tool| ToolWrapper
-
-    subgraph "Tool Instrumentation"
-        ToolWrapper{Context Active?}
-        ToolWrapper -- Yes --> Reg[Register Execution]
-        ToolWrapper -- No --> Ignore[Ignore Call]
-    end
-
-    Reg --> Registry[(AgentRegistry)]
-
-```
 
 ## Usage
 

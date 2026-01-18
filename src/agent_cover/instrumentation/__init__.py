@@ -80,24 +80,6 @@ The strategies above rely on a set of shared components defined in this package:
 * **[TargetConfig][agent_cover.instrumentation.definitions.TargetConfig]** (`definitions.py`):
     Data classes used to strictly type the configuration of targets, ensuring validation of module paths and version strings.
 
-### Architecture Diagram
-
-```mermaid
-graph TD
-    A[Test Run Starts] --> B(Static Discovery)
-    B --> C{Target Type?}
-
-    C -- Class/Method --> D[Direct Patcher]
-    D --> E[Wrap invoke/format]
-    E --> F[Register Hit on Call]
-
-    C -- Raw String --> G[Static Regex Gen]
-    G --> H[Callback Injector]
-    H --> I[Wait for on_llm_start]
-    I --> J[Regex Match Payload]
-    J --> F
-```
-
 ## Usage
 
 While mostly used internally by the `pytest` plugin, you can manually trigger instrumentation:

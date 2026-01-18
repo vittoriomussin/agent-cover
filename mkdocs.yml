@@ -1,6 +1,6 @@
 site_name: AgentCover Documentation
-site_url: https://example.com/agent-cover  # Replace with actual URL
-repo_url: https://github.com/your/repo     # Replace with actual Repo
+site_url: https://vittoriomussin.github.io/agent-cover/
+repo_url: https://github.com/vittoriomussin/agent-cover
 
 theme:
   name: material
