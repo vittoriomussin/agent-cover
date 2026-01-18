@@ -1,0 +1,5 @@
+$schema: https://azuremlschemas.azureedge.net/promptflow/latest/CustomConnection.schema.json
+name: gemini_connection
+type: custom
+secrets:
+  api_key: "<USER_INPUT_KEY>"

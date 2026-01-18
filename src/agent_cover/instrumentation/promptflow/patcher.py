@@ -11,6 +11,7 @@ import logging
 import os
 from typing import Any, Callable, Dict, Optional
 
+from agent_cover.context import get_global_context_manager
 from agent_cover.instrumentation.analyzer import OutputAnalyzer
 from agent_cover.instrumentation.base import BaseInstrumentor, PatchManager
 from agent_cover.instrumentation.definitions import TargetList
@@ -152,20 +153,31 @@ class PromptFlowInstrumentor(BaseInstrumentor):
 
     # --- RENDER PATCHER ---
     def _patch_render_function(self, module: Any, func_name: str):
-        """Patches the render function to track template usage.
+        """Patches the PromptFlow render function to track Jinja2 template usage.
+
+        This method wraps the internal rendering logic to:
+        1. Calculate content hashes and link them to static file definitions.
+        2. Analyze the rendered prompt text for decision/business logic coverage.
 
         Args:
-            module: The module containing the function.
-            func_name: The name of the function to patch.
+            module (Any): The module containing the render function.
+            func_name (str): The name of the rendering function (e.g., 'render_jinja_template').
         """
         original_func = getattr(module, func_name)
+
         if getattr(original_func, "_ac_patched", False):
             return
 
         @functools.wraps(original_func)
         def wrapper(template, **kwargs):
+            # Execute original rendering to get the final string sent to the LLM
+            rendered_prompt = original_func(template, **kwargs)
+
             try:
                 if isinstance(template, str):
+                    # 1. Track Prompt Coverage (Jinja)
+                    # We use a runtime hash to match this specific template version
+                    # back to the statically scanned file IDs.
                     content_hash = f"RUNTIME:PF:{hash(template)}"
                     canonical_id = self.registry.get_canonical_id(
                         template, content_hash
@@ -173,11 +185,18 @@ class PromptFlowInstrumentor(BaseInstrumentor):
 
                     if canonical_id.startswith("FILE:"):
                         self.registry.register_execution(canonical_id)
-                        logger.debug(f"Rendered Jinja Template: {canonical_id}")
-            except Exception as e:
-                logger.warning(e, exc_info=True)
+                        logger.debug(f"PromptFlow template hit: {canonical_id}")
 
-            return original_func(template, **kwargs)
+                # 2. Track Decision Coverage (Business Logic)
+                # We pass the fully rendered text to the analyzer to check for
+                # expected values.
+                if rendered_prompt:
+                    self.analyzer.analyze(rendered_prompt)
+
+            except Exception as e:
+                logger.error(f"Error in PromptFlow render patch: {e}", exc_info=True)
+
+            return rendered_prompt
 
         self._safe_patch(module, func_name, wrapper)
 
@@ -208,20 +227,26 @@ class PromptFlowInstrumentor(BaseInstrumentor):
         self._safe_patch(module, func_name, tool_wrapper)
 
     def _instrument_user_function(self, user_func: Callable) -> Callable:
-        """Wraps a user function to register its definition and execution.
+        """Wraps a user-defined tool function to manage context and track execution.
+
+        This wrapper is critical for PromptFlow as it manually activates the
+        AgentContextManager. Since PromptFlow doesn't use standard AgentExecutors,
+        this ensures that subsequent tool/prompt calls are recorded.
 
         Args:
-            user_func: The actual function decorated by @tool.
+            user_func (Callable): The actual tool function decorated by @tool.
 
         Returns:
-            Callable: The wrapped function that includes tracking logic.
+            Callable: The instrumented function with context management and tracking.
         """
         try:
+            # Resolve tool identification metadata
             source_file = inspect.getsourcefile(user_func)
             source_file = os.path.abspath(source_file) if source_file else "unknown"
             func_name = user_func.__name__
             canonical_id = f"{source_file}:TOOL:{func_name}"
 
+            # Register the tool definition if not already present
             if canonical_id not in self.registry.definitions:
                 self.registry.register_definition(
                     key=canonical_id,
@@ -235,25 +260,44 @@ class PromptFlowInstrumentor(BaseInstrumentor):
                     },
                 )
         except Exception as e:
-            logger.warning(e, exc_info=True)
+            logger.warning(f"Failed to register PromptFlow tool definition: {e}")
 
         @functools.wraps(user_func)
         def execution_wrapper(*args, **kwargs):
-            result = user_func(*args, **kwargs)
-            try:
-                s_file = inspect.getsourcefile(user_func)
-                if s_file:
-                    c_id = f"{os.path.abspath(s_file)}:TOOL:{user_func.__name__}"
-                    self.registry.register_execution(c_id)
-            except Exception as e:
-                logger.warning(e, exc_info=True)
+            # FORCED CONTEXT ACTIVATION
+            # We manually set the agent context to active so that the instrumentation
+            # core knows we are inside a valid agent logic flow.
+
+            ctx = get_global_context_manager()
+            token = ctx.set_active(True)
+
+            logger.debug(
+                f"Executing PromptFlow node: {user_func.__name__} (PID: {os.getpid()})"
+            )
 
             try:
-                self.analyzer.analyze(result)
-            except Exception as e:
-                logger.warning(e, exc_info=True)
+                result = user_func(*args, **kwargs)
 
-            return result
+                # Register execution of the node itself
+                try:
+                    # Re-calculate ID for recording the execution hit
+                    s_file = inspect.getsourcefile(user_func)
+                    if s_file:
+                        c_id = f"{os.path.abspath(s_file)}:TOOL:{user_func.__name__}"
+                        self.registry.register_execution(c_id)
+                except Exception as e:
+                    logger.warning(e)
+
+                # Pass the tool result to the analyzer for data coverage
+                try:
+                    self.analyzer.analyze(result)
+                except Exception as e:
+                    logger.warning(e)
+
+                return result
+            finally:
+                # Always restore the previous context state
+                ctx.reset(token)
 
         return execution_wrapper
 

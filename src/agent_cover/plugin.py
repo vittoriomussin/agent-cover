@@ -6,6 +6,21 @@ into the test execution flow. It orchestrates the entire lifecycle:
 2.  **Instrumentation**: Initializes the [`AgentCoverage`][agent_cover.manager.AgentCoverage] manager before tests start.
 3.  **Teardown**: Generates reports (JSON/XML/HTML) after tests finish.
 
+## CLI Options
+
+The plugin adds the following flags to the `pytest` command line:
+
+| Option | Description | Default |
+| :--- | :--- | :--- |
+| `--agent-cov` | Enable the plugin. Must be present to run instrumentation. | `False` |
+| `--agent-cov-html=<dir>` | Directory to generate the static HTML report. | `None` |
+| `--agent-cov-xml=<file>` | Path to generate the Cobertura XML report (CI/CD). | `None` |
+| `--agent-cov-json=<file>` | Path to generate the raw JSON data dump. | `agent_coverage.json` |
+| `--agent-source-dir=<dir>` | Root directory to scan for python modules (Discovery phase). | Current Working Dir |
+| `--prompt-prefixes=<list>` | Comma-separated list of variable prefixes to scan as Raw Strings. | `None` |
+| `--prompt-suffixes=<list>` | Comma-separated list of variable suffixes to scan as Raw Strings. | `None` |
+| `--agent-cov-verbose` | Enable debug logging specifically for AgentCover internals. | `False` |
+
 Hooks Implemented:
     - `pytest_addoption`: Registers custom CLI flags.
     - `pytest_configure`: Starts instrumentation and scans for static definitions.

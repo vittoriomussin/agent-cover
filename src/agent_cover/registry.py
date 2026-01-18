@@ -22,8 +22,11 @@ The Registry acts as the data synchronization bridge between the **Static Analys
 """
 
 import hashlib
+import logging
 from collections import defaultdict
-from typing import Any, Dict, Set, Tuple
+from typing import Any, Callable, Dict, Optional, Set, Tuple
+
+logger = logging.getLogger(__name__)
 
 
 class AgentRegistry:
@@ -45,6 +48,9 @@ class AgentRegistry:
         content_map (Dict[str, str]): Maps MD5 hashes of content (like prompt templates)
             to their canonical IDs. This handles cases where runtime objects don't
             have file location metadata but have identical content to static files.
+        on_hit_callback (Optional[Callable]): A callback function triggered
+            whenever a new execution or decision hit is recorded. Used for
+            immediate data flushing in multiprocess environments.
 
     Examples:
         Checking coverage programmatically:
@@ -74,6 +80,8 @@ class AgentRegistry:
         self.counters: Dict[str, int] = {}
         self.instruction_map: Dict[Tuple, str] = {}
         self.content_map: Dict[str, str] = {}
+
+        self.on_hit_callback: Optional[Callable[[], None]] = None
 
     def clear(self) -> None:
         """Clears all stored data in the registry.
@@ -157,25 +165,62 @@ class AgentRegistry:
     def register_execution(self, key: str) -> None:
         """Registers an execution in the registry.
 
-        This method adds a key to the set of executed items, indicating that
-        the corresponding component (prompt, tool, etc.) has been executed.
+        If the key is new, it adds it to the set of executed items and
+        triggers the synchronization callback if configured.
 
         Args:
-            key: The unique key of the executed item.
+            key (str): The unique identifier of the executed component.
         """
-        self.executions.add(key)
+        if key not in self.executions:
+            self.executions.add(key)
+
+            # Trigger immediate flush/sync if we are in a worker process
+            if self.on_hit_callback:
+                self.on_hit_callback()
 
     def register_decision_hit(self, decision_id: str, value: Any) -> None:
-        """Registers a hit for a business decision.
-
-        This method adds a value to the set of hits for a specific
-        decision ID.
+        """Registers an observed value for a specific business decision rule.
 
         Args:
-            decision_id: The ID of the decision.
-            value: The value that triggered the decision.
+            decision_id (str): The ID of the decision rule from configuration.
+            value (Any): The value observed during runtime (will be cast to string).
         """
-        self.decision_hits[decision_id].add(str(value))
+        val_str = str(value)
+        if val_str not in self.decision_hits[decision_id]:
+            self.decision_hits[decision_id].add(val_str)
+
+            # Ensure decision hits also trigger synchronization
+            if self.on_hit_callback:
+                self.on_hit_callback()
+
+    def merge(self, other_data: Dict[str, Any]) -> None:
+        """Merges coverage data from an external fragment into the current registry.
+
+        This is used by the CLI aggregator to consolidate results from multiple
+        worker processes into a single source of truth.
+
+        Args:
+            other_data (Dict[str, Any]): A dictionary containing 'executions',
+                'decision_hits', and 'definitions' keys.
+        """
+        # 1. Merge Executions (Code coverage)
+        if "executions" in other_data:
+            new_execs = set(other_data["executions"])
+            self.executions.update(new_execs)
+
+        # 2. Merge Decision Hits (Business Logic coverage)
+        if "decision_hits" in other_data:
+            for d_id, hits in other_data["decision_hits"].items():
+                self.decision_hits[d_id].update(hits)
+
+        # 3. Merge Definitions (Metadata mapping)
+        # Required for the consolidated report to recognize worker-discovered items
+        if "definitions" in other_data:
+            for key, meta in other_data["definitions"].items():
+                if key not in self.definitions:
+                    self.definitions[key] = meta
+
+        logger.debug("Successfully merged data fragment into registry.")
 
 
 # Global instance of the AgentRegistry.

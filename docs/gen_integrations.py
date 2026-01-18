@@ -1,5 +1,6 @@
-"""Script to automatically generate the integrations.md page based on the
-definitions found in the source code (targets.py files).
+"""Script to automatically generate the integrations.md page based on the definitions found in the source code.
+
+It scans targets.py files to build the documentation table.
 """
 
 import os
@@ -84,47 +85,37 @@ def generate_markdown_table(
     return md
 
 
-# 3. Scriviamo il file virtuale
-with mkdocs_gen_files.open("user-guide/integrations.md", "w") as f:
-    print("# Supported Integrations\n", file=f)
-    print(
-        "AgentCover uses a patching system to instrument popular LLM frameworks without requiring you to change your agent's code.\n",
-        file=f,
-    )
+def get_all_tables_markdown():
+    """Genera tutto il blocco Markdown delle tabelle."""
+    md = "### 🕵️ Agents Orchestrators\n"
+    md += generate_markdown_table(SUPPORTED_AGENTS) + "\n\n"
 
-    # --- AGENTS ---
-    print("## 🕵️ Agents Orchestrators\n", file=f)
-    print(
-        "Instrumentation tracks when execution enters the agent's scope (Context Tracking).\n",
-        file=f,
-    )
-    print(generate_markdown_table(SUPPORTED_AGENTS), file=f)
-    print("\n", file=f)
+    md += "### 🤖 LLM Providers\n"
+    md += generate_markdown_table(SUPPORTED_PROVIDERS) + "\n\n"
 
-    # --- LLM PROVIDERS ---
-    print("## 🤖 LLM Providers\n", file=f)
-    print(
-        "Instrumentation intercepts the raw API call to extract the generated text/JSON (Output Analysis).\n",
-        file=f,
-    )
-    print(generate_markdown_table(SUPPORTED_PROVIDERS), file=f)
-    print("\n", file=f)
+    md += "### 📝 Prompts Frameworks\n"
+    md += generate_markdown_table(SUPPORTED_PROMPTS) + "\n\n"
 
-    # --- PROMPTS ---
-    print("## 📝 Prompts Frameworks\n", file=f)
-    print(
-        "Instrumentation tracks the formatting/rendering of prompt templates.\n", file=f
-    )
-    print(generate_markdown_table(SUPPORTED_PROMPTS), file=f)
-    print("\n", file=f)
+    md += "### 🛠️ Tools Frameworks\n"
+    md += generate_markdown_table(SUPPORTED_TOOLS) + "\n\n"
 
-    # --- TOOLS ---
-    print("## 🛠️ Tools Frameworks\n", file=f)
-    print("Instrumentation tracks the definition and execution of tools.\n", file=f)
-    print(generate_markdown_table(SUPPORTED_TOOLS), file=f)
-    print("\n", file=f)
+    md += "### 🌊 Microsoft PromptFlow\n"
+    md += generate_markdown_table(SUPPORTED_PROMPTFLOW) + "\n"
+    return md
 
-    # --- PROMPTFLOW ---
-    print("## 🌊 Microsoft PromptFlow\n", file=f)
-    print("Specialized support for PromptFlow's DAG and Jinja2 templates.\n", file=f)
-    print(generate_markdown_table(SUPPORTED_PROMPTFLOW), file=f)
+
+template_path = "user-guide/usage-and-frameworks.md"
+
+with open(f"docs/{template_path}", "r", encoding="utf-8") as f:
+    full_content = f.read()
+
+# 2. Generiamo le tabelle
+tables_md = get_all_tables_markdown()
+
+# 3. Sostituiamo il placeholder con le tabelle
+final_output = full_content.replace("{{ insert_generated_tables_here }}", tables_md)
+
+# 4. Scriviamo il file finale tramite mkdocs_gen_files
+# Questo file "virtuale" è quello che MkDocs userà per la build
+with mkdocs_gen_files.open(template_path, "w") as f:
+    f.write(final_output)

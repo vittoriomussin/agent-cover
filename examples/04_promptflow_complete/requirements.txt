@@ -1,0 +1,4 @@
+promptflow
+promptflow-tools
+google-generativeai
+keyrings.alt

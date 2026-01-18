@@ -114,3 +114,47 @@ We perform a real classification request. [LLMProviderInstrumentor](../../refere
 
 **Outcome:**
 The report will show that `PROMPT_USER_TEMPLATE` was **covered** because the text sent to the OpenAI API matched the regex pattern generatedby the [Regex Generator](../../reference/agent_cover/instrumentation/raw_strings/scanner/) from the static string variable.
+
+---
+
+## Tutorial 4: PromptFlow & Parallel Workers
+
+**Scenario:** You are using **Microsoft PromptFlow** to orchestrate a complex DAG. You execute batch runs using `pf run`, which spawns multiple isolated worker processes. You need to ensure all parallel branches and guardrail states are tested.
+
+**Strategy:** Since PromptFlow workers run in separate processes, standard instrumentation won't work. Use the `agent-cover` CLI wrapper to inject tracking into every worker and consolidate the results automatically.
+
+### 1. The Flow Definition
+The DAG references Jinja2 templates for prompts and Python files for custom tools.
+
+```yaml title="examples/04_promptflow_complete/flow.dag.yaml"
+--8<-- "04_promptflow_complete/flow.dag.yaml"
+
+```
+
+### 2. The Configuration (`agent-cover.yaml`)
+
+We want to verify that our guardrail handles both allowed and forbidden inputs.
+
+```yaml title="examples/04_promptflow_complete/agent-cover.yaml"
+--8<-- "04_promptflow_complete/agent-cover.yaml"
+
+```
+
+### 3. Running with the CLI Wrapper
+
+Instead of calling `pf run` directly, wrap it with the `agent-cover run` command.
+
+```bash
+agent-cover run -- pf run create --flow examples/04_promptflow_complete --data examples/04_promptflow_complete/data.jsonl --stream
+
+```
+
+### 4. The Consolidated Result
+
+After the batch run completes, the CLI automatically merges the JSON fragments from all workers.
+
+**Outcome:**
+
+* **[Multi-process Aggregation](../../reference/agent_cover/cli/):** Even though workers are killed abruptly by PromptFlow, their coverage data is preserved in a single `coverage.xml`.
+* **Jinja2 Coverage:** The scanner correctly maps runtime template hashes to files like `guardrail.jinja2`.
+* **Full Decision Coverage:** Both `IN_SCOPE` and `OOS` values are captured, ensuring your guardrail logic is fully verified across the entire dataset.

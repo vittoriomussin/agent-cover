@@ -77,8 +77,5 @@ nav:
       - Home: index.md
       - API Reference: reference/
   - User Guide:
-      - Core Concepts: user-guide/core-concepts.md
+      - Getting Started & Integrations: user-guide/usage-and-frameworks.md
       - Tutorials & Examples: user-guide/tutorials.md
-      - Configuration: user-guide/configuration.md
-      - Integrations: user-guide/integrations.md
-      - Advanced Usage: user-guide/advanced-usage.md

@@ -1,25 +1,52 @@
 """Main entry point for the AgentCover SDK.
 
-This module provides the high-level functions to manually control the coverage process.
-Use this if you are running agents outside of a standard pytest environment (e.g.,
-in a custom script or a notebook).
+This module provides high-level functions to manually control the coverage process outside
+of a standard pytest environment (e.g., in a custom script or a notebook).
+
+It is designed to handle complex execution models, including multi-process environments
+like Microsoft PromptFlow. It orchestrates the initialization of instrumentors,
+manages signals and hooks for distributed workers, and handles data persistence
+via JSON fragments and consolidated reports.
 
 Exposed Functions:
     - [`start_coverage`][agent_cover.sdk.start_coverage]: Initializes and starts tracking.
     - [`generate_report`][agent_cover.sdk.generate_report]: Dumps the results to HTML/XML.
+
+## SDK Usage Example
+
+If you want to run coverage for a script and automatically generate a report on exit:
+
+```python
+from agent_cover.sdk import start_coverage
+
+if __name__ == "__main__":
+    # 1. Start coverage (registers atexit hooks for reporting)
+    start_coverage(
+        source_dir="src",
+        report_dir="reports/agent-cover",
+        auto_save=True
+    )
+
+    # 2. Run your code
+    run_my_agent_logic()
+
+    # When the script ends, reports are generated automatically.
+
+```
 """
 
 import atexit
+import json
 import logging
 import os
+import signal
 import sys
-from typing import Callable, Optional
+from typing import Any, Optional
 
 from .config import get_config, load_config
 from .discovery import discover_repository_modules
 from .instrumentation import (
     instrument_all,
-    instrument_promptflow,
     scan_static_definitions,
 )
 from .registry import registry
@@ -28,41 +55,122 @@ from .reporting.xml import generate_cobertura_xml
 
 logger = logging.getLogger(__name__)
 
+# --- GLOBAL STATE FOR WORKER COORDINATION ---
 
-# --- ATEXIT ABSTRACTION ---
-def _default_atexit_registrar(func: Callable, *args, **kwargs):
-    """Registers a function to be executed at program termination.
+# Prevents redundant signal handler registration
+_HANDLERS_ARMED = False
 
-    This serves as a default wrapper around `atexit.register`.
+# Stores configuration to be accessible during signal-triggered flushes
+_CONFIG_STORE = {"report_dir": "agent_coverage_report", "source_dir": os.getcwd()}
 
-    Args:
-        func (Callable): The function to be executed at exit.
-        *args: Variable length argument list to pass to the function.
-        **kwargs: Arbitrary keyword arguments to pass to the function.
+
+def _save_report_logic() -> None:
+    """Internal logic to persist coverage data to disk.
+
+    In a multi-process environment (e.g., PromptFlow workers), this function
+    saves a JSON fragment containing the process's local hits. This allows the
+    parent CLI to aggregate results later. It also generates an individual
+    XML report for the current process as a fallback.
     """
-    atexit.register(func, *args, **kwargs)
+    if not registry.executions:
+        return
+
+    pid = os.getpid()
+    report_dir = os.path.abspath(_CONFIG_STORE["report_dir"])
+    source_dir = _CONFIG_STORE["source_dir"]
+
+    try:
+        os.makedirs(report_dir, exist_ok=True)
+    except OSError:
+        pass  # Handle potential race conditions in directory creation
+
+    # 1. Save JSON Fragment for CLI aggregation
+    # Fragments are essential because PromptFlow workers are often terminated
+    # before they can perform a clean exit.
+    fragment_path = os.path.join(report_dir, f"fragment_{pid}.json")
+    try:
+        fragment_data = {
+            "executions": list(registry.executions),
+            "definitions": registry.definitions,
+            "decision_hits": {k: list(v) for k, v in registry.decision_hits.items()},
+        }
+        with open(fragment_path, "w", encoding="utf-8") as f:
+            json.dump(fragment_data, f)
+        logger.debug(f"Worker {pid}: Coverage fragment saved to {fragment_path}")
+    except Exception as e:
+        # We use sys.__stderr__ as a fallback because standard logging
+        # might be suppressed or captured during process shutdown.
+        if sys.__stderr__:
+            sys.__stderr__.write(
+                f"[AgentCover] Worker {pid} fragment save failed: {e}\n"
+            )
+
+    # 2. Save Individual XML/HTML Reports
+    # Useful for immediate inspection of specific worker activity.
+    try:
+        xml_filename = f"coverage_{pid}.xml"
+        generate_report(
+            output_dir=report_dir, xml_file=xml_filename, source_dir=source_dir
+        )
+    except Exception as e:
+        logger.error(f"Worker {pid}: Individual report generation failed: {e}")
+
+
+def arm_worker_handlers() -> None:
+    """Arms signal handlers and atexit hooks for the current process.
+
+    This ensures that coverage data is flushed to disk when the process
+    receives a termination signal (SIGTERM) or exits normally. This is
+    critical for PromptFlow workers on Linux/WSL.
+    """
+    global _HANDLERS_ARMED
+    if _HANDLERS_ARMED:
+        return
+    _HANDLERS_ARMED = True
+
+    def _termination_handler(signum: int, frame: Any) -> None:
+        """Handles external termination signals."""
+        logger.debug(
+            f"Process {os.getpid()} received signal {signum}. Flushing coverage..."
+        )
+        _save_report_logic()
+        # Exit to allow the parent orchestrator to continue
+        sys.exit(0)
+
+    # Register handlers for common termination signals used by orchestrators
+    try:
+        signal.signal(signal.SIGTERM, _termination_handler)
+        signal.signal(signal.SIGINT, _termination_handler)
+    except (ValueError, OSError):
+        # signal.signal only works in the main thread.
+        pass
+
+    # Also register for normal python exit
+    atexit.register(_save_report_logic)
 
 
 def start_coverage(
     source_dir: Optional[str] = None,
     report_dir: str = "agent_coverage_report",
     auto_save: bool = True,
-    atexit_registrar: Optional[Callable] = None,
-):
-    """Manually starts the coverage tracking process.
+    **kwargs: Any,
+) -> None:
+    """Initializes and starts the coverage tracking session.
 
-    This function initializes configuration, instruments the code, performs
-    static discovery of modules, and optionally registers an exit handler
-    to save reports automatically.
+    This function sets up the configuration, instruments supported libraries,
+    and performs static discovery of project assets (Prompts, Tools, Flows).
+    It is suitable for manual instrumentation in scripts or distributed worker processes.
 
     Args:
         source_dir (Optional[str]): The root directory of the source code to cover.
             Defaults to the current working directory.
-        report_dir (str): The directory where coverage reports will be saved.
+        report_dir (str): The directory where coverage reports and fragments will be saved.
             Defaults to "agent_coverage_report".
-        auto_save (bool): If True, registers an `atexit` hook to generate reports
-            automatically when the script finishes.
-        atexit_registrar (Optional[Callable]): Dependency injection for testing.
+        auto_save (bool): If True, enables immediate flushing on hits and registers
+            atexit/signal hooks to generate reports automatically when the process finishes.
+        atexit_registrar (Optional[Callable]): Dependency injection for testing exit registration.
+        **kwargs: Additional parameters like `is_worker` to identify sub-processes
+            in multiprocessing environments (e.g., PromptFlow workers).
 
     Examples:
         **Basic Usage:**
@@ -75,78 +183,87 @@ def start_coverage(
         # Run your agent logic...
         ```
     """
-    # <--- ATEXIT INJECTION
-    if atexit_registrar is None:
-        atexit_registrar = _default_atexit_registrar
+    # 1. Update internal configuration store
+    if source_dir:
+        _CONFIG_STORE["source_dir"] = os.path.abspath(source_dir)
+    if report_dir:
+        _CONFIG_STORE["report_dir"] = os.path.abspath(report_dir)
 
-    # 1. Load Configuration
-    root = source_dir if source_dir else os.getcwd()
-    if os.path.abspath(root) not in sys.path:
-        sys.path.insert(0, os.path.abspath(root))
+    root = _CONFIG_STORE["source_dir"]
+    if root not in sys.path:
+        sys.path.insert(0, root)
 
+    # 2. Setup environment and instrument targets
     load_config(root)
-
-    # 2. Activate Patcher/Instrumentation
     instrument_all()
-    instrument_promptflow()
 
-    # 3. Static Discovery
+    # 3. PromptFlow specific initialization
+    # Workers need to scan definitions to map runtime Jinja2 hashes to filenames.
+    from .instrumentation.promptflow import (
+        instrument_promptflow,
+        scan_promptflow_definitions,
+    )
+
+    try:
+        scan_promptflow_definitions(root_path=root)
+        instrument_promptflow()
+    except Exception as e:
+        logger.warning(f"PromptFlow initialization failed: {e}")
+
+    # 4. General Static Discovery
     try:
         discover_repository_modules(root_path=root)
         scan_static_definitions(root_path=root)
     except Exception as e:
-        logger.warning(f"SDK Discovery warning: {e}", exc_info=True)
+        logger.debug(f"Static discovery warning: {e}")
 
-    # 4. Auto-Save Hook (Mockable)
+    # 5. Multiprocessing and persistence setup
     if auto_save:
+        # If running in a bootstrapped subprocess, enable immediate flush.
+        # This prevents data loss if a worker is killed abruptly.
+        if "AGENT_COVER_BOOTSTRAPPED" in os.environ or kwargs.get("is_worker"):
+            registry.on_hit_callback = _save_report_logic
+            logger.debug(
+                f"AgentCover: Immediate flush enabled for worker {os.getpid()}"
+            )
 
-        def _exit_handler():
-            logger.debug(f"Process exiting. Generating report in {report_dir}...")
-            generate_report(output_dir=report_dir, source_dir=root)
-
-        atexit_registrar(_exit_handler)
-        logger.debug(f"🛡️ Coverage started (Report will be saved to {report_dir})")
+        arm_worker_handlers()
+        logger.info(
+            f"AgentCover session started. Reports will be saved to {report_dir}"
+        )
 
 
 def generate_report(
     output_dir: str = "coverage_report",
     xml_file: str = "coverage.xml",
     source_dir: Optional[str] = None,
-):
-    """Generates coverage reports immediately and saves them to the disk.
-
-    This is useful if you disabled `auto_save` in `start_coverage` or wish
-    to generate intermediate reports.
+) -> None:
+    """Generates the final coverage reports (HTML and Cobertura XML).
 
     Args:
-        output_dir (str): The directory for HTML output.
-        xml_file (str): The filename for the Cobertura XML output.
-        source_dir (Optional[str]): If provided, triggers a re-scan of static definitions.
-
-    Returns:
-        None
+        output_dir (str): Directory where the reports will be saved.
+        xml_file (str): Filename for the XML Cobertura report.
+        source_dir (str, optional): If provided, triggers a re-scan of definitions.
     """
     if source_dir:
         try:
             scan_static_definitions(root_path=source_dir)
-        except Exception as e:
-            logger.warning(e, exc_info=True)
+        except Exception:
+            pass
 
     config = get_config()
+    os.makedirs(output_dir, exist_ok=True)
 
-    if not os.path.exists(output_dir):
-        os.makedirs(output_dir)
-
-    # HTML Report generation
+    # Generate HTML summary
     generate_html_report(
         registry.definitions,
         registry.executions,
         output_dir,
-        decision_config=config,
-        decision_hits=registry.decision_hits,
+        config,
+        registry.decision_hits,
     )
 
-    # XML (Cobertura) Report generation
+    # Generate Cobertura XML for CI/CD integration
     xml_path = os.path.join(output_dir, xml_file)
     generate_cobertura_xml(
         registry.definitions,
@@ -155,5 +272,3 @@ def generate_report(
         registry.decision_hits,
         xml_path,
     )
-
-    logger.debug(f"✅ Report ready at {os.path.abspath(output_dir)}/index.html")

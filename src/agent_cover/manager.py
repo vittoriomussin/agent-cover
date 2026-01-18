@@ -35,18 +35,22 @@ class AgentCoverage:
         instrumentors (List[BaseInstrumentor]): List of active instrumentors.
 
     Examples:
-        **Standard Usage:**
+        **Using the Context Manager (Recommended):**
+
+        This ensures that patches are applied at the start and safely removed at the end.
 
         ```python
         from agent_cover.manager import AgentCoverage
 
-        # Using context manager ensures cleanup (un-patching) happens automatically
-        with AgentCoverage() as coverage:
-            # Run your tests here
-            run_tests()
+        def main():
+            # Initialize coverage
+            with AgentCoverage() as coverage:
+                # ... Run your agent logic here ...
+                my_agent.invoke("Hello world")
 
-            # Access data
-            print(coverage.registry.executions)
+                # Access coverage data programmatically
+                print(f"Executions: {len(coverage.registry.executions)}")
+            # Patches are removed automatically here
         ```
     """
 

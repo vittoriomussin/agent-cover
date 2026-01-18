@@ -3,6 +3,25 @@
 This module acts as the schema definition for the `agent-cover.yaml` file.
 It dictates how the library understands the user's business requirements ("Decisions").
 
+## The `agent-cover.yaml` File
+
+This file defines the **Business Logic** decisions you want to enforce manually.
+Place it in the root of your project (where you run pytest).
+
+```yaml
+decisions:
+  - id: "OrderProcessor.status"        # Unique ID for the rule
+    description: "Check order flow"    # Description for the report
+    target_field: "status"             # JSON key to look for in LLM output
+    expected_values:                   # Values required for 100% coverage
+      - "PENDING"
+      - "SHIPPED"
+      - "CANCELLED"
+
+  - id: "SentimentAnalysis"
+    target_field: "sentiment"
+    expected_values: ["POSITIVE", "NEGATIVE", "NEUTRAL"]
+
 ## 🔗 Architectural Relationships
 
 The configuration serves as the **Rulebook** for the coverage session.

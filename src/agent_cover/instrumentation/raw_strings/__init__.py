@@ -49,6 +49,32 @@ scan_raw_string_prompts()
 
 ```
 
+## Customizing Raw String Scanning
+
+If you don't use `PromptTemplate` objects but store prompts in global string variables,
+you can tell AgentCover how to find them.
+
+By default, we look for variables starting with `PROMPT_` or ending with `_TEMPLATE`.
+
+### Via Python SDK
+
+You can add your own prefixes/suffixes programmatically:
+
+```python
+from agent_cover.instrumentation.raw_strings import set_custom_prefixes
+
+set_custom_prefixes(["MY_BOT_MSG_", "AI_INSTRUCTION_"])
+# Now variables like MY_BOT_MSG_WELCOME = "..." will be tracked.
+
+```
+
+### Via Pytest CLI
+
+Alternatively, if you are using the pytest plugin, you can configure these without changing code using CLI flags:
+
+* `--prompt-prefixes="MY_BOT_MSG_,AI_INSTRUCTION_"`
+* `--prompt-suffixes="_TEXT,_MSG"`
+
 """
 
 from .scanner import (

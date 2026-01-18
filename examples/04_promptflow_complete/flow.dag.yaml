@@ -1,0 +1,56 @@
+$schema: https://azuremlschemas.azureedge.net/promptflow/latest/Flow.schema.json
+environment:
+  python_requirements_txt: requirements.txt
+inputs:
+  chat_history:
+    type: list
+    is_chat_history: true
+    default: []
+  question:
+    type: string
+    is_chat_input: true
+    default: "Who are you?"
+  tone:
+    type: string
+    default: "minstrel"
+outputs:
+  answer:
+    type: string
+    reference: ${generate_response.output}
+    is_chat_output: true
+nodes:
+- name: build_guardrail_prompt
+  type: prompt
+  source:
+    type: code
+    path: guardrail.jinja2
+  inputs:
+    question: ${inputs.question}
+- name: run_guardrail
+  type: python
+  source:
+    type: code
+    path: classifier_tool.py
+  inputs:
+    connection: gemini_connection
+    prompt: ${build_guardrail_prompt.output}
+  entry: classifier
+- name: build_chat_prompt
+  type: prompt
+  source:
+    type: code
+    path: chat.jinja2
+  inputs:
+    chat_history: ${inputs.chat_history}
+    question: ${inputs.question}
+    tone: ${inputs.tone}
+- name: generate_response
+  type: python
+  source:
+    type: code
+    path: responder_tool.py
+  inputs:
+    connection: gemini_connection
+    prompt: ${build_chat_prompt.output}
+    guardrail_status: ${run_guardrail.output}
+  entry: responder
