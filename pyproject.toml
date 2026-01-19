@@ -89,7 +89,7 @@ mkdocs-autorefs = "^1.2.0"
 promptflow-tools = "^1.0"
 langchain-openai = "^0.2.0"
 mkdocs-literate-nav = "^0.6.2"
-pre-commit = "<4.0.0"
+pre-commit = "<5.0.0"
 
 [tool.poetry.extras]
 langchain = ["langchain"]
