@@ -1,18 +1,63 @@
 [tool.poetry]
 name = "agent-cover"
-version = "0.1.0"
+version = "0.1.1"
 description = "Framework-agnostic coverage testing and observability tool for LLM Agents."
 authors = ["Vittorio Mussin <vittorio.mussin@hotmail.it>"]
 readme = "README.md"
 license = "MIT"
 repository = "https://github.com/vittoriomussin/agent-cover"
-keywords = ["llm", "ops", "testing", "coverage", "agent", "observability"]
+keywords = [
+    # Core Domain
+    "llm", "agent", "ai", "genai", "generative-ai",
+
+    # Operations & Methodology (I nuovi arrivati)
+    "llmops", "llm-ops", "genai-ops", "mlops", "devops-for-ai",
+
+    # Functionality
+    "testing", "coverage", "observability", "metrics", "quality-assurance", "qa",
+    "evaluation", "evals", "prompt-engineering",
+
+    # Specific Features
+    "prompt-coverage", "tool-coverage", "decision-coverage",
+
+    # Frameworks & Integrations
+    "pytest", "plugin", "langchain", "llama-index", "promptflow", "openai", "promptflow-batch", "pf-run"
+]
 classifiers = [
+    # Status
     "Development Status :: 3 - Alpha",
+
+    # Audience
     "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Information Technology",
+
+    # License
     "License :: OSI Approved :: MIT License",
-    "Programming Language :: Python :: 3.10",
+
+    # Topics (Fondamentali per la categorizzazione)
+    "Topic :: Software Development :: Testing",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: System :: Monitoring",
+
+    # Environment
+    "Operating System :: OS Independent",
+    "Environment :: Console",
+    "Environment :: Plugins",
+
+    # Frameworks
     "Framework :: Pytest",
+
+    # Python Support
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+
+    # Typing
+    "Typing :: Typed",
 ]
 packages = [{include = "agent_cover", from = "src"}]
 
