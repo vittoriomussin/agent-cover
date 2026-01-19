@@ -2,182 +2,182 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/SUMMARY/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/cli/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/config/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/context/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/discovery/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/manager/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/messages/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/plugin/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/registry/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/sdk/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/utils/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/analyzer/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/base/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/callbacks/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/definitions/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/strategies/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/agents/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/agents/patcher/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/agents/targets/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/llm_providers/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/llm_providers/patcher/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/llm_providers/targets/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/promptflow/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/promptflow/patcher/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/promptflow/scanner/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/promptflow/targets/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/prompts/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/prompts/patcher/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/prompts/targets/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/raw_strings/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/raw_strings/scanner/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/structures/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/structures/adapters/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/structures/scanner/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/tools/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/tools/patcher/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/instrumentation/tools/targets/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/reporting/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/reporting/html/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/reference/agent_cover/reporting/xml/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/user-guide/tutorials/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
     <url>
          <loc>https://vittoriomussin.github.io/agent-cover/user-guide/usage-and-frameworks/</loc>
-         <lastmod>2026-01-18</lastmod>
+         <lastmod>2026-01-19</lastmod>
     </url>
 </urlset>
