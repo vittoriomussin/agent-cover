@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+    # Group dependencies to avoid cluttering PRs
+    groups:
+      # 1. CORE: Critical updates for library functionality
+      core-deps:
+        patterns:
+          - "pyyaml"
+          - "packaging"
+
+      # 2. TARGETS: Updates to verify compatibility
+      integrations:
+        patterns:
+          - "langchain*"
+          - "llama-index*"
+          - "openai"
+          - "promptflow*"
+
+      # 3. DEV: Development tools (less critical)
+      dev-tools:
+        patterns:
+          - "pytest*"
+          - "ruff"
+          - "mypy"
+          - "mkdocs*"

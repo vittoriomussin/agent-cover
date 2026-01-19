@@ -1,0 +1,7 @@
+decisions:
+  - id: intent_check
+    description: Verify the agent correctly identifies user intent
+    target_field: intent
+    expected_values:
+      - CHECK_BALANCE
+      - TRANSFER_FUNDS

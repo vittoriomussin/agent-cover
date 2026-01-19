@@ -1,0 +1,5 @@
+decisions:
+  - id: "guardrail_check"
+    description: "Verify guardrail states coverage"
+    target_field: "guardrail_status"  # Must match the input name or the JSON field in the output
+    expected_values: ["IN_SCOPE", "OOS"]

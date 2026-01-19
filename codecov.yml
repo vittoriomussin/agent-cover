@@ -1,0 +1,27 @@
+codecov:
+  require_ci_to_pass: yes  # Wait for GitHub Actions to pass before posting
+  notify:
+    # IMPORTANT: If you have 10 jobs (4 unit + 6 integration), wait for all of them
+    # to arrive before calculating the final % and sending the notification.
+    # If omitted, Codecov will spam partial notifications.
+    after_n_builds: 10
+    wait_for_ci: yes
+
+coverage:
+  status:
+    project:
+      default:
+        target: auto    # Coverage must not drop compared to the previous commit
+        threshold: 1%   # 1% tolerance (useful to avoid blocking PRs due to small fluctuations)
+    patch:
+      default:
+        target: auto    # New lines modified in the PR must be tested
+
+comment:
+  layout: "reach, diff, flags, files"
+  behavior: default
+  require_changes: no  # Comment even if coverage doesn't change (useful for confirmation)
+
+flag_management:
+  default_rules:
+    carryforward: true # If a test is skipped in a commit, use the previous result
