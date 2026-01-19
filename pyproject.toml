@@ -17,14 +17,15 @@ classifiers = [
 packages = [{include = "agent_cover", from = "src"}]
 
 [tool.poetry.dependencies]
-python = "^3.9"
+python = "^3.10"
 # Core Dependencies
 pyyaml = "^6.0"
 packaging = "^23.0"
+filelock = "^3.20.1"
 
 # --- OPTIONAL INTEGRATIONS (Target Libraries) ---
 langchain = { version = "^0.3.0", optional = true }
-llama-index = { version = "^0.12.28", optional = true }
+llama-index = { version = "^0.13", optional = true }
 promptflow = { version = "^1.0.0", optional = true }
 openai = { version = "^1.30.0", optional = true }
 
