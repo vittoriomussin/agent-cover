@@ -70,7 +70,7 @@ filelock = "^3.20.1"
 
 # --- OPTIONAL INTEGRATIONS (Target Libraries) ---
 langchain = { version = "^0.3.0", optional = true }
-llama-index = { version = "^0.13", optional = true }
+llama-index = { version = "^0.14", optional = true }
 promptflow = { version = "^1.0.0", optional = true }
 openai = { version = "^1.30.0", optional = true }
 
@@ -87,7 +87,7 @@ mkdocs-autorefs = "^1.2.0"
 
 # Extra dependencies for local integration tests
 promptflow-tools = "^1.0"
-langchain-openai = "^0.2.0"
+langchain-openai = "^0.3.35"
 mkdocs-literate-nav = "^0.6.2"
 pre-commit = "<4.0.0"
 
