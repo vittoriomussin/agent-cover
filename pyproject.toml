@@ -65,7 +65,7 @@ packages = [{include = "agent_cover", from = "src"}]
 python = "^3.10"
 # Core Dependencies
 pyyaml = "^6.0"
-packaging = "^23.0"
+packaging = ">=23,<27"
 filelock = "^3.20.1"
 
 # --- OPTIONAL INTEGRATIONS (Target Libraries) ---
